@@ -117,7 +117,7 @@ bool Client::write(unsigned gpio, Level level) {
     return send(&message, sizeof(message));
 }
 
-bool Client::add_edge_event(unsigned gpio, int connection_id, Edge edge, int event_id) {
+bool Client::add_edge_event(unsigned gpio, int connection_id, Edge edge, int event_id, int pulse_priority) {
     if (!valid_gpio(gpio)) {
         return false;
     }
@@ -126,7 +126,7 @@ bool Client::add_edge_event(unsigned gpio, int connection_id, Edge edge, int eve
     initialize_header(message.header, kAddEvent);
     message.gpio = gpio;
     message.detect = static_cast<unsigned>(edge);
-    SIGEV_PULSE_INIT(&message.event, connection_id, -1, _PULSE_CODE_MINAVAIL, event_id);
+    SIGEV_PULSE_INIT(&message.event, connection_id, pulse_priority, _PULSE_CODE_MINAVAIL, event_id);
 
     if (MsgRegisterEvent(&message.event, fd_) != 0) {
         return false;

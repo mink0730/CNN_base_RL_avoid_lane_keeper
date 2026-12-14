@@ -67,6 +67,15 @@ constexpr unsigned kRaspbotAddress = 0x16;
 constexpr unsigned kTrigger = 23;                 // physical pin 16
 constexpr unsigned kEcho = 24;                    // physical pin 18
 constexpr int kEchoEvent = 1;
+// Thread priorities (SCHED_RR). On the car the echo edge times came out ~20 ms late whenever a
+// measurement overlapped the frame processing (~22 ms at priority 20): every 0.3 s (the beat of
+// 60 ms sonar and 33 ms camera) a reading was ~0 cm or ~340 cm. So the echo pulses are received
+// above every other thread, and the frame processing runs below the GPIO server, which must
+// deliver the edges (its priority is not visible to qnxuser; QNX servers default to 10).
+constexpr int kEchoPulsePriority = 23;
+constexpr int kSonarPriority = 22;
+constexpr int kMotorPriority = 21;
+constexpr int kControlPriority = 9;
 constexpr double kSonarPeriodS = 0.06;            // sonar.period_s
 constexpr std::uint64_t kEdgeTimeoutNs = 50'000'000ULL;
 constexpr double kSpeedOfSoundCmPerUs = 0.0343;
@@ -437,7 +446,7 @@ int main(int argc, char** argv) {
     if (!gpio.is_open() || !gpio.setup(kTrigger, qnx_gpio::Direction::output) ||
         !gpio.write(kTrigger, qnx_gpio::Level::low) ||
         !gpio.setup_with_pull(kEcho, qnx_gpio::Direction::input, qnx_gpio::Pull::off) ||
-        !gpio.add_edge_event(kEcho, connection, qnx_gpio::Edge::both, kEchoEvent)) {
+        !gpio.add_edge_event(kEcho, connection, qnx_gpio::Edge::both, kEchoEvent, kEchoPulsePriority)) {
         std::perror("initialize ultrasonic GPIO");
         ConnectDetach(connection);
         ChannelDestroy(channel);
@@ -487,9 +496,9 @@ int main(int argc, char** argv) {
     std::thread sonar(sonar_loop, std::ref(shared), std::ref(gpio), channel, sonar_log);
     std::thread motor(motor_loop, std::ref(shared), std::ref(motors));
     std::thread control(control_loop, std::ref(shared), std::ref(policy), std::cref(opt), start_s);
-    set_priority(sonar, 22, "sonar");               // edge timestamps need the lowest latency
-    set_priority(motor, 21, "motor");
-    set_priority(control, 20, "control");
+    set_priority(sonar, kSonarPriority, "sonar");   // edge timestamps need the lowest latency
+    set_priority(motor, kMotorPriority, "motor");
+    set_priority(control, kControlPriority, "control");   // below the GPIO server (see constants)
 
     const bool camera_ok = camera_start_viewfinder(handle, frame_callback, nullptr, &shared) == CAMERA_EOK;
     if (!camera_ok) fail(shared, "camera_start_viewfinder");

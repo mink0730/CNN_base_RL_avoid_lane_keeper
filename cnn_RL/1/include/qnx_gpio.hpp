@@ -39,7 +39,9 @@ public:
     bool setup(unsigned gpio, Direction direction);
     bool setup_with_pull(unsigned gpio, Direction direction, Pull pull);
     bool write(unsigned gpio, Level level);
-    bool add_edge_event(unsigned gpio, int connection_id, Edge edge, int event_id);
+    // pulse_priority: priority the receiving thread runs at when the edge pulse arrives;
+    // -1 = the GPIO server's priority (the receiver may then be preempted before it reads the time).
+    bool add_edge_event(unsigned gpio, int connection_id, Edge edge, int event_id, int pulse_priority = -1);
 
 private:
     bool send(void* message, std::size_t size, bool receive_reply = false);
