@@ -1,0 +1,149 @@
+
+training avoid_assist_6m: 6,000,000 steps, 8 workers; columns: progress | elapsed / remaining | speed | episodes finished in window: completed (time limit) / left lane / right lane / wrong way | mean return, length (last 100 episodes)
+[  0.8%]    50,000 steps | 0:01:34 / 3:06:44 left |  531/s | 512 ep:   4 done /  39 hit / 391 off / 78 WW | return  146.3, length 135.2 | total episodes 512 | smooth w 0.20 | assist 18.6% of frames, w 0.99
+[  1.7%]   100,000 steps | 0:03:04 / 3:01:14 left |  543/s | 385 ep:  12 done /  48 hit / 270 off / 55 WW | return  163.6, length 147.0 | total episodes 897 | smooth w 0.20 | assist 26.0% of frames, w 0.97
+[  2.5%]   150,000 steps | 0:04:34 / 2:58:31 left |  546/s | 258 ep:  24 done /  48 hit / 162 off / 24 WW | return  229.4, length 194.4 | total episodes 1,155 | smooth w 0.20 | assist 23.5% of frames, w 0.96
+[  3.3%]   200,000 steps | 0:06:03 / 2:55:33 left |  551/s | 227 ep:  38 done /  43 hit / 125 off / 21 WW | return  308.0, length 235.0 | total episodes 1,382 | smooth w 0.20 | assist 20.9% of frames, w 0.95
+[  4.2%]   250,000 steps | 0:07:31 / 2:53:01 left |  554/s | 225 ep:  34 done /  59 hit / 107 off / 25 WW | return  251.9, length 203.6 | total episodes 1,607 | smooth w 0.20 | assist 20.8% of frames, w 0.93
+[  5.0%]   300,000 steps | 0:08:59 / 2:50:57 left |  556/s | 178 ep:  51 done /  50 hit /  64 off / 13 WW | return  418.0, length 292.2 | total episodes 1,785 | smooth w 0.20 | assist 16.2% of frames, w 0.92
+[  5.8%]   350,000 steps | 0:10:29 / 2:49:13 left |  556/s | 153 ep:  62 done /  54 hit /  27 off / 10 WW | return  424.9, length 310.6 | total episodes 1,938 | smooth w 0.27 | assist 16.9% of frames, w 0.90
+[  6.7%]   400,000 steps | 0:11:55 / 2:46:57 left |  559/s | 143 ep:  60 done /  50 hit /  31 off /  2 WW | return  477.7, length 335.9 | total episodes 2,081 | smooth w 0.35 | assist 13.6% of frames, w 0.89
+[  7.5%]   450,000 steps | 0:13:24 / 2:45:19 left |  560/s | 179 ep:  49 done /  68 hit /  60 off /  2 WW | return  348.6, length 261.2 | total episodes 2,260 | smooth w 0.43 | assist 16.0% of frames, w 0.88
+[  8.3%]   500,000 steps | 0:14:54 / 2:43:57 left |  559/s | 167 ep:  50 done /  58 hit /  55 off /  4 WW | return  393.5, length 284.2 | total episodes 2,427 | smooth w 0.52 | assist 14.1% of frames, w 0.86
+  eval @ 500000  nominal: visible 2/8 (hit 6; car 2/3 box 0/5 cue 2/5 no_cue 0/3) | hidden 0/4 (hit 4; car 0/4 cue 0/4) | free 4/4 (inner 0.0%, cte 0.012)
+  eval @ 500000  randomized: visible 2/8 (hit 5; car 2/3 box 0/5 cue 2/5 no_cue 0/3) | hidden 0/4 (hit 4; car 0/4 cue 0/4) | free 4/4 (inner 0.0%, cte 0.024)
+[  9.2%]   550,000 steps | 0:17:13 / 2:50:42 left |  532/s | 170 ep:  53 done /  57 hit /  52 off /  8 WW | return  450.1, length 315.7 | total episodes 2,597 | smooth w 0.60 | assist 14.9% of frames, w 0.85
+[ 10.0%]   600,000 steps | 0:18:39 / 2:47:56 left |  536/s | 168 ep:  47 done /  47 hit /  68 off /  6 WW | return  470.7, length 324.0 | total episodes 2,765 | smooth w 0.68 | assist 12.5% of frames, w 0.83
+[ 10.8%]   650,000 steps | 0:20:07 / 2:45:36 left |  538/s | 143 ep:  61 done /  46 hit /  34 off /  2 WW | return  536.7, length 360.5 | total episodes 2,908 | smooth w 0.76 | assist 10.8% of frames, w 0.82
+[ 11.7%]   700,000 steps | 0:21:35 / 2:43:28 left |  540/s | 143 ep:  61 done /  45 hit /  35 off /  2 WW | return  471.7, length 339.4 | total episodes 3,051 | smooth w 0.83 | assist 11.7% of frames, w 0.81
+[ 12.5%]   750,000 steps | 0:23:03 / 2:41:22 left |  542/s | 122 ep:  64 done /  30 hit /  26 off /  2 WW | return  605.8, length 384.4 | total episodes 3,173 | smooth w 0.91 | assist  8.1% of frames, w 0.79
+[ 13.3%]   800,000 steps | 0:24:28 / 2:39:04 left |  545/s | 130 ep:  67 done /  37 hit /  23 off /  3 WW | return  581.4, length 385.5 | total episodes 3,303 | smooth w 0.99 | assist 11.2% of frames, w 0.78
+[ 14.2%]   850,000 steps | 0:25:55 / 2:37:06 left |  546/s | 122 ep:  67 done /  37 hit /  15 off /  3 WW | return  609.3, length 406.5 | total episodes 3,425 | smooth w 1.00 | assist 11.4% of frames, w 0.77
+[ 15.0%]   900,000 steps | 0:27:24 / 2:35:18 left |  547/s | 132 ep:  63 done /  38 hit /  28 off /  3 WW | return  551.5, length 370.1 | total episodes 3,557 | smooth w 1.00 | assist 12.3% of frames, w 0.75
+[ 15.8%]   950,000 steps | 0:28:49 / 2:33:12 left |  549/s | 144 ep:  63 done /  35 hit /  41 off /  5 WW | return  537.3, length 340.8 | total episodes 3,701 | smooth w 1.00 | assist  6.4% of frames, w 0.74
+[ 16.7%] 1,000,000 steps | 0:30:15 / 2:31:15 left |  551/s | 122 ep:  67 done /  32 hit /  19 off /  4 WW | return  615.7, length 397.2 | total episodes 3,823 | smooth w 1.00 | assist  8.7% of frames, w 0.72
+  eval @ 1000000  nominal: visible 3/8 (hit 5; car 2/3 box 1/5 cue 2/5 no_cue 1/3) | hidden 1/4 (hit 3; car 1/4 cue 1/4) | free 4/4 (inner 0.0%, cte 0.041)
+  eval @ 1000000  randomized: visible 3/8 (hit 4; car 3/3 box 0/5 cue 3/5 no_cue 0/3) | hidden 0/4 (hit 4; car 0/4 cue 0/4) | free 4/4 (inner 0.0%, cte 0.040)
+[ 17.5%] 1,050,000 steps | 0:32:39 / 2:33:57 left |  536/s | 133 ep:  67 done /  30 hit /  35 off /  1 WW | return  576.9, length 386.6 | total episodes 3,956 | smooth w 1.00 | assist 10.8% of frames, w 0.71
+[ 18.3%] 1,100,000 steps | 0:34:04 / 2:31:45 left |  538/s | 121 ep:  70 done /  28 hit /  20 off /  3 WW | return  660.9, length 410.0 | total episodes 4,077 | smooth w 1.00 | assist  7.2% of frames, w 0.70
+[ 19.2%] 1,150,000 steps | 0:35:30 / 2:29:44 left |  540/s | 124 ep:  67 done /  27 hit /  25 off /  5 WW | return  625.6, length 399.4 | total episodes 4,201 | smooth w 1.00 | assist  9.1% of frames, w 0.68
+[ 20.0%] 1,200,000 steps | 0:36:58 / 2:27:55 left |  541/s | 146 ep:  62 done /  33 hit /  44 off /  7 WW | return  469.9, length 320.6 | total episodes 4,347 | smooth w 1.00 | assist 10.9% of frames, w 0.67
+[ 20.8%] 1,250,000 steps | 0:38:25 / 2:26:01 left |  542/s | 125 ep:  70 done /  24 hit /  27 off /  4 WW | return  676.4, length 411.4 | total episodes 4,472 | smooth w 1.00 | assist  8.0% of frames, w 0.65
+[ 21.7%] 1,300,000 steps | 0:39:51 / 2:24:07 left |  543/s | 117 ep:  69 done /  23 hit /  20 off /  5 WW | return  657.2, length 410.1 | total episodes 4,589 | smooth w 1.00 | assist  8.8% of frames, w 0.64
+[ 22.5%] 1,350,000 steps | 0:41:18 / 2:22:15 left |  545/s | 144 ep:  63 done /  24 hit /  52 off /  5 WW | return  475.4, length 320.1 | total episodes 4,733 | smooth w 1.00 | assist 10.2% of frames, w 0.63
+[ 23.3%] 1,400,000 steps | 0:42:50 / 2:20:44 left |  545/s | 129 ep:  63 done /  31 hit /  25 off / 10 WW | return  670.0, length 403.8 | total episodes 4,862 | smooth w 1.00 | assist  7.3% of frames, w 0.61
+[ 24.2%] 1,450,000 steps | 0:44:20 / 2:19:09 left |  545/s | 126 ep:  66 done /  20 hit /  35 off /  5 WW | return  626.4, length 391.3 | total episodes 4,988 | smooth w 1.00 | assist  7.1% of frames, w 0.60
+[ 25.0%] 1,500,000 steps | 0:45:45 / 2:17:15 left |  546/s | 128 ep:  65 done /  24 hit /  35 off /  4 WW | return  622.7, length 381.9 | total episodes 5,116 | smooth w 1.00 | assist  7.3% of frames, w 0.58
+  eval @ 1500000  nominal: visible 4/8 (hit 4; car 2/3 box 2/5 cue 3/5 no_cue 1/3) | hidden 2/4 (hit 2; car 2/4 cue 2/4) | free 4/4 (inner 0.0%, cte 0.032)
+  eval @ 1500000  randomized: visible 4/8 (hit 3; car 3/3 box 1/5 cue 3/5 no_cue 1/3) | hidden 2/4 (hit 2; car 2/4 cue 2/4) | free 4/4 (inner 0.0%, cte 0.028)
+[ 25.8%] 1,550,000 steps | 0:48:23 / 2:18:55 left |  534/s | 124 ep:  65 done /  29 hit /  24 off /  6 WW | return  658.1, length 408.8 | total episodes 5,240 | smooth w 1.00 | assist  6.7% of frames, w 0.57
+[ 26.7%] 1,600,000 steps | 0:49:48 / 2:16:57 left |  535/s | 130 ep:  67 done /  24 hit /  32 off /  7 WW | return  619.3, length 390.9 | total episodes 5,370 | smooth w 1.00 | assist  7.7% of frames, w 0.56
+[ 27.5%] 1,650,000 steps | 0:51:17 / 2:15:13 left |  536/s | 125 ep:  68 done /  24 hit /  26 off /  7 WW | return  681.9, length 410.1 | total episodes 5,495 | smooth w 1.00 | assist  6.1% of frames, w 0.54
+[ 28.3%] 1,700,000 steps | 0:52:42 / 2:13:19 left |  538/s | 121 ep:  64 done /  18 hit /  35 off /  4 WW | return  628.6, length 390.6 | total episodes 5,616 | smooth w 1.00 | assist  7.7% of frames, w 0.53
+[ 29.2%] 1,750,000 steps | 0:54:08 / 2:11:29 left |  539/s | 111 ep:  72 done /  12 hit /  23 off /  4 WW | return  716.0, length 440.1 | total episodes 5,727 | smooth w 1.00 | assist  9.5% of frames, w 0.52
+[ 30.0%] 1,800,000 steps | 0:55:34 / 2:09:41 left |  540/s | 120 ep:  69 done /  17 hit /  29 off /  5 WW | return  700.1, length 425.1 | total episodes 5,847 | smooth w 1.00 | assist  7.9% of frames, w 0.50
+[ 30.8%] 1,850,000 steps | 0:57:00 / 2:07:53 left |  541/s | 115 ep:  71 done /  22 hit /  21 off /  1 WW | return  686.8, length 431.3 | total episodes 5,962 | smooth w 1.00 | assist 10.1% of frames, w 0.49
+[ 31.7%] 1,900,000 steps | 0:58:25 / 2:06:04 left |  542/s | 132 ep:  65 done /  18 hit /  42 off /  7 WW | return  697.0, length 417.9 | total episodes 6,094 | smooth w 1.00 | assist  8.5% of frames, w 0.47
+[ 32.5%] 1,950,000 steps | 0:59:51 / 2:04:19 left |  543/s | 123 ep:  71 done /  14 hit /  34 off /  4 WW | return  692.8, length 418.2 | total episodes 6,217 | smooth w 1.00 | assist  6.7% of frames, w 0.46
+[ 33.3%] 2,000,000 steps | 1:01:19 / 2:02:38 left |  544/s | 104 ep:  73 done /  21 hit /  10 off /  0 WW | return  795.7, length 472.4 | total episodes 6,321 | smooth w 1.00 | assist  6.4% of frames, w 0.44
+  eval @ 2000000  nominal: visible 6/8 (hit 1; car 3/3 box 3/5 cue 5/5 no_cue 1/3) | hidden 4/4 (hit 0; car 4/4 cue 4/4) | free 4/4 (inner 0.0%, cte 0.020)
+  eval @ 2000000  randomized: visible 4/8 (hit 3; car 3/3 box 1/5 cue 3/5 no_cue 1/3) | hidden 2/4 (hit 2; car 2/4 cue 2/4) | free 4/4 (inner 0.0%, cte 0.014)
+[ 34.2%] 2,050,000 steps | 1:04:09 / 2:03:38 left |  532/s | 103 ep:  76 done /  15 hit /  10 off /  2 WW | return  851.5, length 488.2 | total episodes 6,424 | smooth w 1.00 | assist  4.6% of frames, w 0.43
+[ 35.0%] 2,100,000 steps | 1:05:35 / 2:01:49 left |  534/s | 114 ep:  72 done /  23 hit /  17 off /  2 WW | return  708.2, length 432.9 | total episodes 6,538 | smooth w 1.00 | assist  8.0% of frames, w 0.42
+[ 35.8%] 2,150,000 steps | 1:07:06 / 2:00:10 left |  534/s | 121 ep:  69 done /  24 hit /  26 off /  2 WW | return  705.9, length 430.8 | total episodes 6,659 | smooth w 1.00 | assist  9.5% of frames, w 0.40
+[ 36.7%] 2,200,000 steps | 1:08:35 / 1:58:28 left |  535/s | 108 ep:  73 done /  15 hit /  18 off /  2 WW | return  802.6, length 462.0 | total episodes 6,767 | smooth w 1.00 | assist  5.8% of frames, w 0.39
+[ 37.5%] 2,250,000 steps | 1:10:02 / 1:56:44 left |  535/s | 112 ep:  71 done /  22 hit /  18 off /  1 WW | return  750.0, length 445.6 | total episodes 6,879 | smooth w 1.00 | assist  5.1% of frames, w 0.38
+[ 38.3%] 2,300,000 steps | 1:11:28 / 1:54:59 left |  536/s | 108 ep:  70 done /  19 hit /  17 off /  2 WW | return  794.3, length 455.9 | total episodes 6,987 | smooth w 1.00 | assist  4.9% of frames, w 0.36
+[ 39.2%] 2,350,000 steps | 1:12:55 / 1:53:16 left |  537/s | 114 ep:  73 done /  23 hit /  15 off /  3 WW | return  746.6, length 436.5 | total episodes 7,101 | smooth w 1.00 | assist  4.1% of frames, w 0.35
+[ 40.0%] 2,400,000 steps | 1:14:22 / 1:51:33 left |  538/s | 107 ep:  73 done /  13 hit /  15 off /  6 WW | return  808.7, length 468.9 | total episodes 7,208 | smooth w 1.00 | assist  6.7% of frames, w 0.34
+[ 40.8%] 2,450,000 steps | 1:15:50 / 1:49:54 left |  538/s | 115 ep:  74 done /  17 hit /  22 off /  2 WW | return  773.4, length 454.9 | total episodes 7,323 | smooth w 1.00 | assist  8.2% of frames, w 0.32
+[ 41.7%] 2,500,000 steps | 1:17:17 / 1:48:12 left |  539/s | 105 ep:  73 done /  17 hit /  13 off /  2 WW | return  789.7, length 467.7 | total episodes 7,428 | smooth w 1.00 | assist  6.8% of frames, w 0.31
+  eval @ 2500000  nominal: visible 6/8 (hit 2; car 2/3 box 4/5 cue 4/5 no_cue 2/3) | hidden 3/4 (hit 1; car 3/4 cue 3/4) | free 4/4 (inner 0.0%, cte 0.015)
+  eval @ 2500000  randomized: visible 5/8 (hit 2; car 3/3 box 2/5 cue 4/5 no_cue 1/3) | hidden 3/4 (hit 1; car 3/4 cue 3/4) | free 4/4 (inner 0.0%, cte 0.011)
+[ 42.5%] 2,550,000 steps | 1:20:03 / 1:48:19 left |  531/s | 108 ep:  73 done /  14 hit /  17 off /  4 WW | return  805.2, length 464.7 | total episodes 7,536 | smooth w 1.00 | assist  6.6% of frames, w 0.29
+[ 43.3%] 2,600,000 steps | 1:21:35 / 1:46:41 left |  531/s | 104 ep:  76 done /  14 hit /  13 off /  1 WW | return  853.2, length 484.6 | total episodes 7,640 | smooth w 1.00 | assist  7.4% of frames, w 0.28
+[ 44.2%] 2,650,000 steps | 1:23:01 / 1:44:56 left |  532/s | 114 ep:  72 done /  16 hit /  24 off /  2 WW | return  776.8, length 447.1 | total episodes 7,754 | smooth w 1.00 | assist  8.3% of frames, w 0.26
+[ 45.0%] 2,700,000 steps | 1:24:28 / 1:43:14 left |  533/s | 119 ep:  68 done /  22 hit /  27 off /  2 WW | return  718.3, length 425.6 | total episodes 7,873 | smooth w 1.00 | assist  6.4% of frames, w 0.25
+[ 45.8%] 2,750,000 steps | 1:25:58 / 1:41:36 left |  533/s | 114 ep:  72 done /  21 hit /  19 off /  2 WW | return  753.3, length 453.6 | total episodes 7,987 | smooth w 1.00 | assist  9.0% of frames, w 0.24
+[ 46.7%] 2,800,000 steps | 1:27:27 / 1:39:56 left |  534/s | 118 ep:  68 done /  17 hit /  30 off /  3 WW | return  733.4, length 416.1 | total episodes 8,105 | smooth w 1.00 | assist  5.1% of frames, w 0.22
+[ 47.5%] 2,850,000 steps | 1:28:57 / 1:38:19 left |  534/s | 103 ep:  78 done /  11 hit /  14 off /  0 WW | return  926.7, length 495.1 | total episodes 8,208 | smooth w 1.00 | assist  3.6% of frames, w 0.21
+[ 48.3%] 2,900,000 steps | 1:30:28 / 1:36:42 left |  534/s | 101 ep:  74 done /  11 hit /  15 off /  1 WW | return  866.6, length 488.1 | total episodes 8,309 | smooth w 1.00 | assist  8.4% of frames, w 0.19
+[ 49.2%] 2,950,000 steps | 1:31:55 / 1:35:02 left |  535/s |  99 ep:  74 done /  15 hit /  10 off /  0 WW | return  882.6, length 493.9 | total episodes 8,408 | smooth w 1.00 | assist  6.8% of frames, w 0.18
+[ 50.0%] 3,000,000 steps | 1:33:19 / 1:33:19 left |  536/s |  97 ep:  78 done /  11 hit /   8 off /  0 WW | return  933.0, length 517.3 | total episodes 8,505 | smooth w 1.00 | assist  6.4% of frames, w 0.17
+  eval @ 3000000  nominal: visible 5/8 (hit 3; car 3/3 box 2/5 cue 4/5 no_cue 1/3) | hidden 4/4 (hit 0; car 4/4 cue 4/4) | free 4/4 (inner 0.0%, cte 0.009)
+  eval @ 3000000  randomized: visible 7/8 (hit 0; car 3/3 box 4/5 cue 5/5 no_cue 2/3) | hidden 1/4 (hit 3; car 1/4 cue 1/4) | free 4/4 (inner 0.0%, cte 0.012)
+[ 50.8%] 3,050,000 steps | 1:36:17 / 1:33:07 left |  528/s | 103 ep:  80 done /   9 hit /  12 off /  2 WW | return  913.2, length 497.8 | total episodes 8,608 | smooth w 1.00 | assist  5.5% of frames, w 0.15
+[ 51.7%] 3,100,000 steps | 1:37:44 / 1:31:26 left |  529/s | 101 ep:  75 done /  12 hit /  14 off /  0 WW | return  870.5, length 490.8 | total episodes 8,709 | smooth w 1.00 | assist  8.8% of frames, w 0.14
+[ 52.5%] 3,150,000 steps | 1:39:09 / 1:29:42 left |  529/s | 101 ep:  75 done /  12 hit /  14 off /  0 WW | return  881.1, length 489.8 | total episodes 8,810 | smooth w 1.00 | assist  6.9% of frames, w 0.13
+[ 53.3%] 3,200,000 steps | 1:40:34 / 1:28:00 left |  530/s |  94 ep:  77 done /   8 hit /   8 off /  1 WW | return  956.6, length 526.2 | total episodes 8,904 | smooth w 1.00 | assist  6.7% of frames, w 0.11
+[ 54.2%] 3,250,000 steps | 1:42:01 / 1:26:19 left |  531/s | 100 ep:  76 done /  13 hit /   9 off /  2 WW | return  920.2, length 497.4 | total episodes 9,004 | smooth w 1.00 | assist  4.8% of frames, w 0.10
+[ 55.0%] 3,300,000 steps | 1:43:35 / 1:24:45 left |  531/s | 101 ep:  78 done /  12 hit /   9 off /  2 WW | return  938.9, length 502.0 | total episodes 9,105 | smooth w 1.00 | assist  4.8% of frames, w 0.09
+[ 55.8%] 3,350,000 steps | 1:45:02 / 1:23:05 left |  532/s |  94 ep:  81 done /   8 hit /   4 off /  1 WW | return 1016.9, length 539.1 | total episodes 9,199 | smooth w 1.00 | assist  3.6% of frames, w 0.07
+[ 56.7%] 3,400,000 steps | 1:46:27 / 1:21:24 left |  532/s |  99 ep:  74 done /  12 hit /  13 off /  0 WW | return  888.7, length 495.5 | total episodes 9,298 | smooth w 1.00 | assist  6.3% of frames, w 0.06
+[ 57.5%] 3,450,000 steps | 1:48:01 / 1:19:50 left |  532/s | 102 ep:  78 done /  14 hit /   8 off /  2 WW | return  893.5, length 498.9 | total episodes 9,400 | smooth w 1.00 | assist  5.7% of frames, w 0.04
+[ 58.3%] 3,500,000 steps | 1:49:28 / 1:18:11 left |  533/s |  99 ep:  76 done /  10 hit /  13 off /  0 WW | return  904.2, length 502.5 | total episodes 9,499 | smooth w 1.00 | assist  7.2% of frames, w 0.03
+  eval @ 3500000  nominal: visible 7/8 (hit 1; car 3/3 box 4/5 cue 5/5 no_cue 2/3) | hidden 3/4 (hit 1; car 3/4 cue 3/4) | free 4/4 (inner 0.0%, cte 0.011)
+  eval @ 3500000  randomized: visible 6/8 (hit 1; car 3/3 box 3/5 cue 5/5 no_cue 1/3) | hidden 3/4 (hit 1; car 3/4 cue 3/4) | free 4/4 (inner 0.0%, cte 0.009)
+[ 59.2%] 3,550,000 steps | 1:52:22 / 1:17:33 left |  526/s |  97 ep:  75 done /   7 hit /  14 off /  1 WW | return  908.4, length 507.5 | total episodes 9,596 | smooth w 1.00 | assist  6.0% of frames, w 0.01
+[ 60.0%] 3,600,000 steps | 1:53:51 / 1:15:54 left |  527/s |  99 ep:  79 done /  13 hit /   6 off /  1 WW | return  868.4, length 504.4 | total episodes 9,695 | smooth w 1.00 | assist  8.2% of frames, w 0.00
+[ 60.8%] 3,650,000 steps | 1:55:19 / 1:14:15 left |  527/s |  89 ep:  80 done /   1 hit /   8 off /  0 WW | return 1017.6, length 554.9 | total episodes 9,784 | smooth w 1.00 | assist  5.8% of frames, w 0.00
+[ 61.7%] 3,700,000 steps | 1:56:48 / 1:12:36 left |  528/s |  98 ep:  80 done /   3 hit /  13 off /  2 WW | return  947.4, length 521.6 | total episodes 9,882 | smooth w 1.00 | assist  8.1% of frames, w 0.00
+[ 62.5%] 3,750,000 steps | 1:58:16 / 1:10:58 left |  528/s | 106 ep:  75 done /  16 hit /  14 off /  1 WW | return  831.8, length 464.4 | total episodes 9,988 | smooth w 1.00 | assist  5.5% of frames, w 0.00
+[ 63.3%] 3,800,000 steps | 1:59:46 / 1:09:20 left |  529/s |  97 ep:  72 done /  11 hit /  13 off /  1 WW | return  848.0, length 498.7 | total episodes 10,085 | smooth w 1.00 | assist  9.4% of frames, w 0.00
+[ 64.2%] 3,850,000 steps | 2:01:16 / 1:07:43 left |  529/s | 105 ep:  77 done /  12 hit /  13 off /  3 WW | return  828.0, length 480.6 | total episodes 10,190 | smooth w 1.00 | assist  7.1% of frames, w 0.00
+[ 65.0%] 3,900,000 steps | 2:02:51 / 1:06:09 left |  529/s | 102 ep:  74 done /  10 hit /  17 off /  1 WW | return  802.9, length 490.9 | total episodes 10,292 | smooth w 1.00 | assist 13.5% of frames, w 0.00
+[ 65.8%] 3,950,000 steps | 2:04:17 / 1:04:30 left |  530/s | 104 ep:  72 done /  10 hit /  20 off /  2 WW | return  792.4, length 478.9 | total episodes 10,396 | smooth w 1.00 | assist 12.3% of frames, w 0.00
+[ 66.7%] 4,000,000 steps | 2:05:47 / 1:02:53 left |  530/s |  98 ep:  77 done /  11 hit /  10 off /  0 WW | return  884.3, length 501.2 | total episodes 10,494 | smooth w 1.00 | assist  6.4% of frames, w 0.00
+  eval @ 4000000  nominal: visible 6/8 (hit 2; car 3/3 box 3/5 cue 5/5 no_cue 1/3) | hidden 3/4 (hit 1; car 3/4 cue 3/4) | free 4/4 (inner 0.0%, cte 0.010)
+  eval @ 4000000  randomized: visible 6/8 (hit 2; car 3/3 box 3/5 cue 4/5 no_cue 2/3) | hidden 3/4 (hit 1; car 3/4 cue 3/4) | free 4/4 (inner 0.0%, cte 0.015)
+[ 67.5%] 4,050,000 steps | 2:08:42 / 1:01:58 left |  524/s |  94 ep:  77 done /   9 hit /   7 off /  1 WW | return  914.0, length 528.3 | total episodes 10,588 | smooth w 1.00 | assist  9.6% of frames, w 0.00
+[ 68.3%] 4,100,000 steps | 2:10:17 / 1:00:22 left |  524/s |  96 ep:  78 done /   8 hit /   8 off /  2 WW | return  919.3, length 517.0 | total episodes 10,684 | smooth w 1.00 | assist  8.8% of frames, w 0.00
+[ 69.2%] 4,150,000 steps | 2:11:47 / 0:58:45 left |  525/s |  96 ep:  78 done /   9 hit /   9 off /  0 WW | return  950.9, length 526.3 | total episodes 10,780 | smooth w 1.00 | assist  6.3% of frames, w 0.00
+[ 70.0%] 4,200,000 steps | 2:13:12 / 0:57:05 left |  525/s |  99 ep:  77 done /  10 hit /  12 off /  0 WW | return  893.6, length 505.1 | total episodes 10,879 | smooth w 1.00 | assist  5.9% of frames, w 0.00
+[ 70.8%] 4,250,000 steps | 2:14:55 / 0:55:33 left |  525/s |  90 ep:  78 done /   6 hit /   6 off /  0 WW | return 1006.6, length 549.0 | total episodes 10,969 | smooth w 1.00 | assist  7.2% of frames, w 0.00
+[ 71.7%] 4,300,000 steps | 2:16:36 / 0:54:00 left |  525/s |  93 ep:  78 done /   6 hit /   9 off /  0 WW | return  954.1, length 537.5 | total episodes 11,062 | smooth w 1.00 | assist  8.2% of frames, w 0.00
+[ 72.5%] 4,350,000 steps | 2:18:04 / 0:52:22 left |  525/s |  93 ep:  80 done /   2 hit /  10 off /  1 WW | return  960.4, length 536.0 | total episodes 11,155 | smooth w 1.00 | assist  8.3% of frames, w 0.00
+[ 73.3%] 4,400,000 steps | 2:19:33 / 0:50:45 left |  525/s |  91 ep:  77 done /   3 hit /  11 off /  0 WW | return  990.3, length 545.1 | total episodes 11,246 | smooth w 1.00 | assist  7.5% of frames, w 0.00
+[ 74.2%] 4,450,000 steps | 2:21:07 / 0:49:09 left |  526/s |  94 ep:  81 done /   7 hit /   6 off /  0 WW | return  976.1, length 545.7 | total episodes 11,340 | smooth w 1.00 | assist  7.2% of frames, w 0.00
+[ 75.0%] 4,500,000 steps | 2:22:35 / 0:47:31 left |  526/s | 102 ep:  75 done /  10 hit /  15 off /  2 WW | return  885.0, length 486.5 | total episodes 11,442 | smooth w 1.00 | assist  4.9% of frames, w 0.00
+  eval @ 4500000  nominal: visible 7/8 (hit 1; car 3/3 box 4/5 cue 5/5 no_cue 2/3) | hidden 3/4 (hit 1; car 3/4 cue 3/4) | free 4/4 (inner 0.0%, cte 0.010)
+  eval @ 4500000  randomized: visible 7/8 (hit 1; car 3/3 box 4/5 cue 4/5 no_cue 3/3) | hidden 4/4 (hit 0; car 4/4 cue 4/4) | free 4/4 (inner 0.0%, cte 0.015)
+[ 75.8%] 4,550,000 steps | 2:25:34 / 0:46:23 left |  521/s |  94 ep:  79 done /  11 hit /   3 off /  1 WW | return  953.9, length 528.2 | total episodes 11,536 | smooth w 1.00 | assist  7.1% of frames, w 0.00
+[ 76.7%] 4,600,000 steps | 2:27:11 / 0:44:47 left |  521/s |  91 ep:  81 done /   6 hit /   4 off /  0 WW | return  995.8, length 554.0 | total episodes 11,627 | smooth w 1.00 | assist  7.6% of frames, w 0.00
+[ 77.5%] 4,650,000 steps | 2:28:45 / 0:43:11 left |  521/s |  95 ep:  77 done /  11 hit /   7 off /  0 WW | return  961.3, length 520.4 | total episodes 11,722 | smooth w 1.00 | assist  8.2% of frames, w 0.00
+[ 78.3%] 4,700,000 steps | 2:30:15 / 0:41:33 left |  521/s |  97 ep:  79 done /  10 hit /   8 off /  0 WW | return  933.5, length 521.3 | total episodes 11,819 | smooth w 1.00 | assist  6.6% of frames, w 0.00
+[ 79.2%] 4,750,000 steps | 2:31:51 / 0:39:57 left |  521/s |  90 ep:  80 done /   7 hit /   3 off /  0 WW | return 1029.4, length 546.6 | total episodes 11,909 | smooth w 1.00 | assist  6.6% of frames, w 0.00
+[ 80.0%] 4,800,000 steps | 2:33:30 / 0:38:22 left |  521/s |  95 ep:  79 done /   6 hit /   9 off /  1 WW | return  964.7, length 525.0 | total episodes 12,004 | smooth w 1.00 | assist  4.7% of frames, w 0.00
+[ 80.8%] 4,850,000 steps | 2:35:04 / 0:36:46 left |  521/s |  95 ep:  78 done /   5 hit /  12 off /  0 WW | return  948.1, length 524.0 | total episodes 12,099 | smooth w 1.00 | assist  8.8% of frames, w 0.00
+[ 81.7%] 4,900,000 steps | 2:36:38 / 0:35:09 left |  521/s |  98 ep:  75 done /   8 hit /  15 off /  0 WW | return  910.7, length 514.5 | total episodes 12,197 | smooth w 1.00 | assist  8.0% of frames, w 0.00
+[ 82.5%] 4,950,000 steps | 2:38:19 / 0:33:34 left |  521/s |  89 ep:  80 done /   1 hit /   8 off /  0 WW | return  999.7, length 552.9 | total episodes 12,286 | smooth w 1.00 | assist  7.4% of frames, w 0.00
+[ 83.3%] 5,000,000 steps | 2:39:50 / 0:31:58 left |  521/s |  94 ep:  73 done /   9 hit /  11 off /  1 WW | return  959.6, length 525.9 | total episodes 12,380 | smooth w 1.00 | assist  7.0% of frames, w 0.00
+  eval @ 5000000  nominal: visible 7/8 (hit 1; car 3/3 box 4/5 cue 5/5 no_cue 2/3) | hidden 3/4 (hit 1; car 3/4 cue 3/4) | free 4/4 (inner 0.0%, cte 0.010)
+  eval @ 5000000  randomized: visible 3/8 (hit 3; car 2/3 box 1/5 cue 3/5 no_cue 0/3) | hidden 4/4 (hit 0; car 4/4 cue 4/4) | free 4/4 (inner 0.0%, cte 0.016)
+[ 84.2%] 5,050,000 steps | 2:42:46 / 0:30:37 left |  517/s |  91 ep:  80 done /   5 hit /   6 off /  0 WW | return  994.1, length 545.3 | total episodes 12,471 | smooth w 1.00 | assist 11.0% of frames, w 0.00
+[ 85.0%] 5,100,000 steps | 2:44:25 / 0:29:01 left |  517/s |  96 ep:  77 done /  11 hit /   7 off /  1 WW | return  977.6, length 528.3 | total episodes 12,567 | smooth w 1.00 | assist  5.2% of frames, w 0.00
+[ 85.8%] 5,150,000 steps | 2:45:55 / 0:27:23 left |  517/s |  94 ep:  80 done /   9 hit /   4 off /  1 WW | return  940.5, length 533.5 | total episodes 12,661 | smooth w 1.00 | assist 11.5% of frames, w 0.00
+[ 86.7%] 5,200,000 steps | 2:47:29 / 0:25:46 left |  517/s |  97 ep:  77 done /   7 hit /  13 off /  0 WW | return  889.6, length 513.5 | total episodes 12,758 | smooth w 1.00 | assist 11.2% of frames, w 0.00
+[ 87.5%] 5,250,000 steps | 2:49:07 / 0:24:09 left |  517/s |  94 ep:  78 done /   8 hit /   7 off /  1 WW | return  940.3, length 533.9 | total episodes 12,852 | smooth w 1.00 | assist 10.3% of frames, w 0.00
+[ 88.3%] 5,300,000 steps | 2:50:42 / 0:22:32 left |  517/s |  95 ep:  79 done /   8 hit /   7 off /  1 WW | return  942.1, length 529.9 | total episodes 12,947 | smooth w 1.00 | assist 10.4% of frames, w 0.00
+[ 89.2%] 5,350,000 steps | 2:52:25 / 0:20:56 left |  517/s |  91 ep:  78 done /   3 hit /   9 off /  1 WW | return  979.9, length 546.4 | total episodes 13,038 | smooth w 1.00 | assist  8.3% of frames, w 0.00
+[ 90.0%] 5,400,000 steps | 2:54:13 / 0:19:21 left |  517/s |  94 ep:  81 done /   7 hit /   5 off /  1 WW | return  961.6, length 544.0 | total episodes 13,132 | smooth w 1.00 | assist  9.0% of frames, w 0.00
+[ 90.8%] 5,450,000 steps | 2:55:54 / 0:17:45 left |  516/s |  96 ep:  78 done /   8 hit /  10 off /  0 WW | return  920.1, length 519.2 | total episodes 13,228 | smooth w 1.00 | assist  7.3% of frames, w 0.00
+[ 91.7%] 5,500,000 steps | 2:57:39 / 0:16:09 left |  516/s |  95 ep:  78 done /   5 hit /  12 off /  0 WW | return  916.3, length 538.4 | total episodes 13,323 | smooth w 1.00 | assist  8.8% of frames, w 0.00
+  eval @ 5500000  nominal: visible 6/8 (hit 2; car 3/3 box 3/5 cue 5/5 no_cue 1/3) | hidden 4/4 (hit 0; car 4/4 cue 4/4) | free 4/4 (inner 0.0%, cte 0.012)
+  eval @ 5500000  randomized: visible 6/8 (hit 1; car 3/3 box 3/5 cue 5/5 no_cue 1/3) | hidden 4/4 (hit 0; car 4/4 cue 4/4) | free 4/4 (inner 0.0%, cte 0.022)
+[ 92.5%] 5,550,000 steps | 3:00:56 / 0:14:40 left |  511/s |  95 ep:  79 done /   8 hit /   7 off /  1 WW | return  917.1, length 517.6 | total episodes 13,418 | smooth w 1.00 | assist  6.7% of frames, w 0.00
+[ 93.3%] 5,600,000 steps | 3:02:48 / 0:13:03 left |  511/s |  86 ep:  80 done /   2 hit /   4 off /  0 WW | return  978.5, length 562.8 | total episodes 13,504 | smooth w 1.00 | assist  9.4% of frames, w 0.00
+[ 94.2%] 5,650,000 steps | 3:04:35 / 0:11:26 left |  510/s |  93 ep:  79 done /   5 hit /   9 off /  0 WW | return  944.2, length 540.2 | total episodes 13,597 | smooth w 1.00 | assist  8.4% of frames, w 0.00
+[ 95.0%] 5,700,000 steps | 3:06:28 / 0:09:48 left |  509/s |  87 ep:  80 done /   2 hit /   5 off /  0 WW | return  995.2, length 572.2 | total episodes 13,684 | smooth w 1.00 | assist 11.8% of frames, w 0.00
+[ 95.8%] 5,750,000 steps | 3:08:15 / 0:08:11 left |  509/s |  95 ep:  80 done /   5 hit /   9 off /  1 WW | return  937.1, length 532.9 | total episodes 13,779 | smooth w 1.00 | assist  7.8% of frames, w 0.00
+[ 96.7%] 5,800,000 steps | 3:10:26 / 0:06:34 left |  508/s |  90 ep:  80 done /   6 hit /   4 off /  0 WW | return 1014.8, length 559.0 | total episodes 13,869 | smooth w 1.00 | assist  6.3% of frames, w 0.00
+[ 97.5%] 5,850,000 steps | 3:12:28 / 0:04:56 left |  507/s |  89 ep:  80 done /   4 hit /   4 off /  1 WW | return 1000.4, length 554.0 | total episodes 13,958 | smooth w 1.00 | assist  8.7% of frames, w 0.00
+[ 98.3%] 5,900,000 steps | 3:14:30 / 0:03:17 left |  506/s |  89 ep:  81 done /   5 hit /   3 off /  0 WW | return  945.3, length 556.0 | total episodes 14,047 | smooth w 1.00 | assist 10.8% of frames, w 0.00
+[ 99.2%] 5,950,000 steps | 3:16:35 / 0:01:39 left |  504/s |  90 ep:  81 done /   5 hit /   4 off /  0 WW | return  976.6, length 556.5 | total episodes 14,137 | smooth w 1.00 | assist  9.3% of frames, w 0.00
+[100.0%] 6,000,000 steps | 3:18:40 / 0:00:00 left |  503/s |  87 ep:  81 done /   4 hit /   2 off /  0 WW | return 1026.9, length 575.6 | total episodes 14,224 | smooth w 1.00 | assist  7.1% of frames, w 0.00
+  eval @ 6000000  nominal: visible 7/8 (hit 1; car 3/3 box 4/5 cue 5/5 no_cue 2/3) | hidden 3/4 (hit 1; car 3/4 cue 3/4) | free 4/4 (inner 0.0%, cte 0.010)
+  eval @ 6000000  randomized: visible 7/8 (hit 1; car 3/3 box 4/5 cue 5/5 no_cue 2/3) | hidden 3/4 (hit 1; car 3/4 cue 3/4) | free 4/4 (inner 0.0%, cte 0.017)
+
+final eval nominal: visible 26/32 (hit 6; car 11/14 box 15/18 cue 14/14 no_cue 12/18) | hidden 15/16 (hit 1; car 7/8 box 8/8 cue 15/16) | free 16/16 (inner 2.0%, cte 0.019)
+final eval randomized: visible 23/32 (hit 8; car 9/14 box 14/18 cue 14/14 no_cue 9/18) | hidden 13/16 (hit 2; car 7/8 box 6/8 cue 13/16) | free 16/16 (inner 4.4%, cte 0.026)

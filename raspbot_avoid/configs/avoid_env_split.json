@@ -1,0 +1,15 @@
+{
+  "extends": "avoid_env_cue.json",
+  "_comment": "O-7 split reward: w_lane*R_lane + w_avoid*R_avoid, no free window, collision costs more than the other failures (rlenv/reward.py SplitReward, docs/OBSTACLE_AVOIDANCE.md). Train with --gamma 0.999. Obstacles: cue only (curriculum step 1).",
+  "avoid_reward": {
+    "mode": "split",
+    "split": {
+      "lane_weight": 1.0,
+      "avoid_weight": 1.5,
+      "avoid_start_m": 1.0,
+      "avoid_end_m": 0.3,
+      "lateral_margin_m": 0.03,
+      "collision_penalty": 20.0
+    }
+  }
+}

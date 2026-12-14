@@ -1,0 +1,91 @@
+{
+  "extends": "rl_env.json",
+  "_comment": "Obstacle-avoidance environment (O-3, O-6). Everything not listed here comes from rl_env.json, which stays the lane-only baseline.",
+  "episode": {
+    "max_frames": 600
+  },
+  "obstacles": {
+    "enabled": true,
+    "episode_probability": 0.7,
+    "hidden_probability": 0.5,
+    "hide_requires_cue": true,
+    "car_probability": 0.5,
+    "car_scale": [
+      1.0,
+      1.2
+    ],
+    "car_part_jitter": 0.05,
+    "car_reverse_probability": 0.5,
+    "appearance": {
+      "like_color_probability": 0.2,
+      "texture_probability": 0.5,
+      "specular": [
+        0.0,
+        0.8
+      ],
+      "shininess": [
+        0.1,
+        0.9
+      ]
+    }
+  },
+  "sonar": {
+    "enabled": true
+  },
+  "sonar_randomization": {
+    "enabled": true,
+    "beam_half_angle_deg": [
+      10.0,
+      20.0
+    ],
+    "max_incidence_deg": [
+      30.0,
+      60.0
+    ],
+    "mount_x_m": [
+      -0.003,
+      0.003
+    ],
+    "mount_z_m": [
+      -0.005,
+      0.005
+    ],
+    "mount_yaw_deg": [
+      -3.0,
+      3.0
+    ],
+    "mount_pitch_deg": [
+      -3.0,
+      3.0
+    ],
+    "pulse_jitter_us": [
+      5.0,
+      30.0
+    ],
+    "air_temperature_c": [
+      5.0,
+      35.0
+    ],
+    "echo_start_delay_us": [
+      300.0,
+      600.0
+    ],
+    "miss_probability": [
+      0.0,
+      0.05
+    ],
+    "ghost_probability": [
+      0.0,
+      0.01
+    ]
+  },
+  "avoid_reward": {
+    "free_distance_m": 1.0,
+    "return_after_m": 0.15,
+    "return_ramp_m": 0.5,
+    "inner_lane_penalty": 1.0,
+    "near_miss_m": 0.05,
+    "near_miss_penalty": 0.2,
+    "free_wide_deg": 50.0
+  }
+}

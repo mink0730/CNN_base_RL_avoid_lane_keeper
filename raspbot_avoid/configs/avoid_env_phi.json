@@ -1,0 +1,8 @@
+{
+  "extends": "avoid_env.json",
+  "_comment": "O-7: avoid_env.json plus potential-based shaping toward the free lane near an obstacle (rlenv/reward.py AvoidReward potential_scale; docs/OBSTACLE_AVOIDANCE.md).",
+  "avoid_reward": {
+    "potential_scale": 6.0,
+    "potential_gamma": 0.99
+  }
+}

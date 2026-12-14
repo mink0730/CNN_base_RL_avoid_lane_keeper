@@ -1,0 +1,7 @@
+{
+  "extends": "avoid_env_phi.json",
+  "_comment": "O-7 curriculum step 1: avoid_env_phi.json (B + shaping c=6) with every obstacle drawn to have the sonar cue (lane_env require_cue), so each obstacle episode is avoidable from the sonar alone. Step 2 goes back to avoid_env_phi.json (cue and no-cue mixed).",
+  "obstacles": {
+    "require_cue": true
+  }
+}

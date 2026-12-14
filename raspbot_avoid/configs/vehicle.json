@@ -1,0 +1,69 @@
+{
+  "vehicle": {
+    "total_mass_kg": 0.599,
+    "wheelbase_m": 0.117,
+    "track_width_m": 0.132,
+    "wheel_radius_m": 0.0325,
+    "wheel_width_m": 0.027,
+    "ground_friction": 0.07602601965891714,
+    "wheel_mass_kg_assumed": 0.045,
+    "camera_proxy_mass_kg_assumed": 0.03,
+    "chassis_half_size_m_assumed": [
+      0.09,
+      0.06,
+      0.02
+    ],
+    "spawn_clearance_m": 0.001,
+    "friction_cone": "elliptic"
+  },
+  "camera": {
+    "position_body_m": [
+      0.115,
+      0.0,
+      0.076
+    ],
+    "pitch_down_deg": 31.34,
+    "width_px": 960,
+    "height_px": 540,
+    "track_art_height_m": 0.0005,
+    "model": "Raspberry Pi Camera Module 3 NoIR Wide (IMX708), 2304x1296 viewfinder downscaled to 960x540",
+    "lens": {
+      "sensor_mode_px": [
+        2304,
+        1296
+      ],
+      "focal_length_mm": 2.75,
+      "pixel_pitch_um": 2.8,
+      "k1": -0.0328,
+      "source": "datasheet: f 2.75 mm, 1.4 um pixels (2.8 um 2x2 binned), FOV 102 x 67 deg; k1 fitted to HFOV; replace with checkerboard calibration"
+    }
+  },
+  "motor": {
+    "torque_coefficient_nm": 0.07320548776076749,
+    "damping_nm_s_rad": 0.0015270175200227042,
+    "response_time_s": 0.06,
+    "armature_kg_m2": 5e-05,
+    "dead_zone": 0.07954722102954792
+  },
+  "ultrasonic": {
+    "model": "HC-SR04 (Yahboom module), Trig BCM GPIO23 (pin 16), Echo BCM GPIO24 (pin 18); read like cnn_RL/1/examples/ultrasonic_min.cpp",
+    "position_body_m_assumed": [
+      0.104,
+      0.0,
+      0.0075
+    ],
+    "transducer_spacing_m_assumed": 0.026,
+    "min_range_m": 0.02,
+    "max_range_m": 4.0,
+    "beam_half_angle_deg_assumed": 15.0,
+    "max_incidence_deg_assumed": 45.0,
+    "air_temperature_c": 20.0,
+    "car_speed_of_sound_cm_per_us": 0.0343,
+    "trigger_pulse_us": 10.0,
+    "echo_start_delay_us_assumed": 450.0,
+    "no_echo_pulse_us_assumed": 38000.0,
+    "echo_timeout_us": 50000.0,
+    "pulse_jitter_us_assumed": 10.0,
+    "source": "datasheet: 2-400 cm, 0.3 cm resolution, 40 kHz 8-cycle burst, 10 us trigger, measuring angle 15 deg (ElecFreaks) / 30 deg with effective <15 deg (Cytron). Position: transducer face 1.4 cm ahead of the chassis proxy front, 4 cm above ground; measure on the car"
+  }
+}

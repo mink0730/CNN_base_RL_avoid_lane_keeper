@@ -1,0 +1,8 @@
+{
+  "extends": "avoid_env.json",
+  "_comment": "O-7: avoid_env.json plus stronger potential-based shaping (c = 30; avoid_env_phi.json had 6 and did not learn to swerve). rlenv/reward.py AvoidReward potential_scale.",
+  "avoid_reward": {
+    "potential_scale": 30.0,
+    "potential_gamma": 0.99
+  }
+}

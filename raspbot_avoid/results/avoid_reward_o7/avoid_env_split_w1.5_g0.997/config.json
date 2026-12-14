@@ -1,0 +1,267 @@
+{
+  "timing": {
+    "camera_fps": 30,
+    "motor_update_hz": 50,
+    "inference_latency_s": 0.0
+  },
+  "action": {
+    "base_pwm": 70,
+    "steer_gain_pwm": 30,
+    "pwm_min": 0,
+    "pwm_max": 255
+  },
+  "episode": {
+    "max_frames": 600,
+    "directions": [
+      "ccw",
+      "cw"
+    ],
+    "start_lateral_m": 0.06,
+    "start_heading_rad": 0.25,
+    "lane_exit_margin_m": 0.0,
+    "max_heading_error_rad": 1.5707963267948966
+  },
+  "camera": {
+    "color": "noir",
+    "noise_strength": 1.3
+  },
+  "reward": {
+    "v_ref_mps": 0.33,
+    "cte_scale_m": 0.07,
+    "max_target_angle_deg": 30.0,
+    "narrow_deg": 10.0,
+    "wide_deg": 50.0,
+    "smooth_weight": 1.0,
+    "termination_penalty": 10.0
+  },
+  "randomization": {
+    "enabled": false,
+    "exposure": [
+      0.4,
+      1.5
+    ],
+    "channel_gain": [
+      [
+        0.85,
+        1.3
+      ],
+      [
+        0.85,
+        1.15
+      ],
+      [
+        0.85,
+        1.15
+      ]
+    ],
+    "offset_dn": [
+      [
+        -10.0,
+        45.0
+      ],
+      [
+        -15.0,
+        15.0
+      ],
+      [
+        -15.0,
+        15.0
+      ]
+    ],
+    "gamma": [
+      0.8,
+      1.25
+    ],
+    "noise": [
+      0.5,
+      2.0
+    ],
+    "light": [
+      0.6,
+      1.4
+    ],
+    "floor": [
+      0.9,
+      1.1
+    ],
+    "ink": [
+      0.9,
+      1.1
+    ],
+    "pitch_deg": [
+      -3.0,
+      3.0
+    ],
+    "height_m": [
+      -0.005,
+      0.005
+    ],
+    "lateral_m": [
+      -0.005,
+      0.005
+    ],
+    "torque": [
+      0.8,
+      1.2
+    ],
+    "left_right": [
+      0.9,
+      1.1
+    ],
+    "dead_zone_pwm": [
+      15.0,
+      26.0
+    ],
+    "friction": [
+      0.7,
+      1.3
+    ],
+    "response_time": [
+      0.03,
+      0.12
+    ],
+    "latency_s": [
+      0.0,
+      0.1
+    ],
+    "frame_jitter_s": [
+      0.0,
+      0.003
+    ],
+    "frame_drop": [
+      0.0,
+      0.02
+    ]
+  },
+  "obstacles": {
+    "enabled": true,
+    "count": 1,
+    "ahead_m": [
+      1.0,
+      2.5
+    ],
+    "lateral_offset_m": [
+      -0.08,
+      0.08
+    ],
+    "width_m": [
+      0.06,
+      0.3
+    ],
+    "depth_m": [
+      0.05,
+      0.245
+    ],
+    "height_m": [
+      0.08,
+      0.25
+    ],
+    "cylinder_probability": 0.3,
+    "yaw_jitter_deg": 15.0,
+    "min_pass_gap_m": 0.22,
+    "min_spacing_m": 1.2,
+    "rgb": [
+      0.08,
+      0.92
+    ],
+    "episode_probability": 0.7,
+    "hidden_probability": 0.5,
+    "hide_requires_cue": true,
+    "car_probability": 0.5,
+    "car_scale": [
+      1.0,
+      1.2
+    ],
+    "car_part_jitter": 0.05,
+    "car_reverse_probability": 0.5,
+    "appearance": {
+      "like_color_probability": 0.2,
+      "texture_probability": 0.5,
+      "specular": [
+        0.0,
+        0.8
+      ],
+      "shininess": [
+        0.1,
+        0.9
+      ]
+    },
+    "require_cue": true
+  },
+  "sonar": {
+    "enabled": true,
+    "period_s": 0.06,
+    "history": 3,
+    "range_m": 1.0,
+    "age_scale_s": 0.1,
+    "seen_scale_s": 3.0
+  },
+  "_comment": "O-7 split reward: w_lane*R_lane + w_avoid*R_avoid, no free window, collision costs more than the other failures (rlenv/reward.py SplitReward, docs/OBSTACLE_AVOIDANCE.md). Train with --gamma 0.999. Obstacles: cue only (curriculum step 1).",
+  "sonar_randomization": {
+    "enabled": true,
+    "beam_half_angle_deg": [
+      10.0,
+      20.0
+    ],
+    "max_incidence_deg": [
+      30.0,
+      60.0
+    ],
+    "mount_x_m": [
+      -0.003,
+      0.003
+    ],
+    "mount_z_m": [
+      -0.005,
+      0.005
+    ],
+    "mount_yaw_deg": [
+      -3.0,
+      3.0
+    ],
+    "mount_pitch_deg": [
+      -3.0,
+      3.0
+    ],
+    "pulse_jitter_us": [
+      5.0,
+      30.0
+    ],
+    "air_temperature_c": [
+      5.0,
+      35.0
+    ],
+    "echo_start_delay_us": [
+      300.0,
+      600.0
+    ],
+    "miss_probability": [
+      0.0,
+      0.05
+    ],
+    "ghost_probability": [
+      0.0,
+      0.01
+    ]
+  },
+  "avoid_reward": {
+    "free_distance_m": 1.0,
+    "return_after_m": 0.15,
+    "return_ramp_m": 0.5,
+    "inner_lane_penalty": 1.0,
+    "near_miss_m": 0.05,
+    "near_miss_penalty": 0.2,
+    "free_wide_deg": 50.0,
+    "potential_scale": 6.0,
+    "potential_gamma": 0.99,
+    "mode": "split",
+    "split": {
+      "lane_weight": 1.0,
+      "avoid_weight": 1.5,
+      "avoid_start_m": 1.0,
+      "avoid_end_m": 0.3,
+      "lateral_margin_m": 0.03,
+      "collision_penalty": 20.0
+    }
+  }
+}

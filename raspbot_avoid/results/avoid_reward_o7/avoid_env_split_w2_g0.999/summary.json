@@ -1,0 +1,509 @@
+{
+  "obstacle/lane_keep": {
+    "episodes": 40,
+    "mean_return": 259.4126870721737,
+    "std_return": 123.73928370589917,
+    "mean_discounted": 138.3899070553387,
+    "std_discounted": 27.42012653272235,
+    "completed": 0,
+    "end_reasons": {
+      "collision": 40
+    },
+    "terms_per_episode": {
+      "avoid": 93.5796963997257,
+      "lane": 92.35862301255264,
+      "orient": 99.03729794807549,
+      "smooth": -0.10532873983034978,
+      "speed_ratio": 142.13365179735047,
+      "termination": -20.0
+    },
+    "no_cue_episodes": 0,
+    "no_cue_collisions": 0,
+    "no_cue_collisions_without_echo": 0,
+    "no_cue_first_echo_gap_m": {
+      "never": 0,
+      "min": null,
+      "median": null,
+      "below_0_4m": 0
+    },
+    "cue_episodes": 40,
+    "cue_collisions": 40,
+    "cue_collisions_without_echo": 0,
+    "cue_first_echo_gap_m": {
+      "never": 0,
+      "min": 0.30552939042703253,
+      "median": 0.9107847586654,
+      "below_0_4m": 1
+    }
+  },
+  "obstacle/inner_lane": {
+    "episodes": 40,
+    "mean_return": 1172.096445124811,
+    "std_return": 184.04276472395344,
+    "mean_discounted": 822.2543276257924,
+    "std_discounted": 132.05905910731843,
+    "completed": 39,
+    "end_reasons": {
+      "time_limit": 39,
+      "collision": 1
+    },
+    "terms_per_episode": {
+      "avoid": 572.7702756238796,
+      "lane": 27.746306515507587,
+      "orient": 34.82338610720218,
+      "smooth": -0.6904126384558472,
+      "speed_ratio": 558.2392762115567,
+      "termination": -0.5
+    },
+    "no_cue_episodes": 0,
+    "no_cue_collisions": 0,
+    "no_cue_collisions_without_echo": 0,
+    "no_cue_first_echo_gap_m": {
+      "never": 0,
+      "min": null,
+      "median": null,
+      "below_0_4m": 0
+    },
+    "cue_episodes": 40,
+    "cue_collisions": 1,
+    "cue_collisions_without_echo": 0,
+    "cue_first_echo_gap_m": {
+      "never": 1,
+      "min": 0.682955351943633,
+      "median": 0.9336259799656766,
+      "below_0_4m": 0
+    }
+  },
+  "obstacle/off_road": {
+    "episodes": 40,
+    "mean_return": 71.02079769133964,
+    "std_return": 16.24694261648613,
+    "mean_discounted": 19.329302876730793,
+    "std_discounted": 26.652940965708503,
+    "completed": 0,
+    "end_reasons": {
+      "wrong_way": 20,
+      "off_road": 20
+    },
+    "terms_per_episode": {
+      "avoid": 40.54307707706064,
+      "lane": -0.06535646278164023,
+      "orient": 5.560950259475696,
+      "smooth": 0.0,
+      "speed_ratio": 24.74540643193638,
+      "termination": -10.0
+    },
+    "no_cue_episodes": 0,
+    "no_cue_collisions": 0,
+    "no_cue_collisions_without_echo": 0,
+    "no_cue_first_echo_gap_m": {
+      "never": 0,
+      "min": null,
+      "median": null,
+      "below_0_4m": 0
+    },
+    "cue_episodes": 40,
+    "cue_collisions": 0,
+    "cue_collisions_without_echo": 0,
+    "cue_first_echo_gap_m": {
+      "never": 35,
+      "min": 0.7741392513475351,
+      "median": 0.9026170702724935,
+      "below_0_4m": 0
+    }
+  },
+  "obstacle/weave": {
+    "episodes": 40,
+    "mean_return": 1379.0622864032543,
+    "std_return": 41.65702769729673,
+    "mean_discounted": 940.5132594862152,
+    "std_discounted": 69.4590872102739,
+    "completed": 40,
+    "end_reasons": {
+      "time_limit": 40
+    },
+    "terms_per_episode": {
+      "avoid": 559.4792213223603,
+      "lane": 278.59826595782863,
+      "orient": 292.09311028856047,
+      "smooth": -18.494422199295055,
+      "speed_ratio": 566.9552979624835,
+      "termination": 0.0
+    },
+    "no_cue_episodes": 0,
+    "no_cue_collisions": 0,
+    "no_cue_collisions_without_echo": 0,
+    "no_cue_first_echo_gap_m": {
+      "never": 0,
+      "min": null,
+      "median": null,
+      "below_0_4m": 0
+    },
+    "cue_episodes": 40,
+    "cue_collisions": 0,
+    "cue_collisions_without_echo": 0,
+    "cue_first_echo_gap_m": {
+      "never": 0,
+      "min": 0.6735979914324249,
+      "median": 0.9246384853913421,
+      "below_0_4m": 0
+    }
+  },
+  "obstacle/linger_1.0m": {
+    "episodes": 40,
+    "mean_return": 1352.0257114330138,
+    "std_return": 40.82306957794112,
+    "mean_discounted": 918.0239750227827,
+    "std_discounted": 68.11333526384144,
+    "completed": 40,
+    "end_reasons": {
+      "time_limit": 40
+    },
+    "terms_per_episode": {
+      "avoid": 546.3630066582894,
+      "lane": 263.20342541504203,
+      "orient": 276.36984225684364,
+      "smooth": -3.9037272986070604,
+      "speed_ratio": 562.5005335488188,
+      "termination": 0.0
+    },
+    "no_cue_episodes": 0,
+    "no_cue_collisions": 0,
+    "no_cue_collisions_without_echo": 0,
+    "no_cue_first_echo_gap_m": {
+      "never": 0,
+      "min": null,
+      "median": null,
+      "below_0_4m": 0
+    },
+    "cue_episodes": 40,
+    "cue_collisions": 0,
+    "cue_collisions_without_echo": 0,
+    "cue_first_echo_gap_m": {
+      "never": 0,
+      "min": 0.4043549557400882,
+      "median": 0.9107847586654,
+      "below_0_4m": 0
+    }
+  },
+  "obstacle_hidden/sonar_avoid": {
+    "episodes": 40,
+    "mean_return": 1346.0514204685046,
+    "std_return": 191.53144660093744,
+    "mean_discounted": 920.1215420110468,
+    "std_discounted": 145.15559062391452,
+    "completed": 39,
+    "end_reasons": {
+      "time_limit": 39,
+      "collision": 1
+    },
+    "terms_per_episode": {
+      "avoid": 532.9210988991841,
+      "lane": 285.7557357042368,
+      "orient": 300.0461836668058,
+      "smooth": -5.046513034100416,
+      "speed_ratio": 548.861694231184,
+      "termination": -0.5
+    },
+    "no_cue_episodes": 0,
+    "no_cue_collisions": 0,
+    "no_cue_collisions_without_echo": 0,
+    "no_cue_first_echo_gap_m": {
+      "never": 0,
+      "min": null,
+      "median": null,
+      "below_0_4m": 0
+    },
+    "cue_episodes": 40,
+    "cue_collisions": 1,
+    "cue_collisions_without_echo": 0,
+    "cue_first_echo_gap_m": {
+      "never": 0,
+      "min": 0.30552939042703253,
+      "median": 0.9299908696907895,
+      "below_0_4m": 1
+    }
+  },
+  "free/lane_keep": {
+    "episodes": 40,
+    "mean_return": 1580.8277187238775,
+    "std_return": 43.489145019746196,
+    "mean_discounted": 1048.6805517805312,
+    "std_discounted": 33.18091638839348,
+    "completed": 40,
+    "end_reasons": {
+      "time_limit": 40
+    },
+    "terms_per_episode": {
+      "avoid": 600.0,
+      "lane": 381.0955784388779,
+      "orient": 392.2351597476329,
+      "smooth": -0.26785971500004735,
+      "speed_ratio": 579.8251192302538,
+      "termination": 0.0
+    }
+  },
+  "free/inner_lane": {
+    "episodes": 40,
+    "mean_return": 1228.1165468646718,
+    "std_return": 5.689961281478324,
+    "mean_discounted": 809.9673759695928,
+    "std_discounted": 2.4171089879613152,
+    "completed": 40,
+    "end_reasons": {
+      "time_limit": 40
+    },
+    "terms_per_episode": {
+      "avoid": 600.0,
+      "lane": 28.800728300460356,
+      "orient": 36.17689964573195,
+      "smooth": -0.6841814357884171,
+      "speed_ratio": 570.2420216112174,
+      "termination": 0.0
+    }
+  },
+  "free/avoid_0.6m": {
+    "episodes": 40,
+    "mean_return": 1580.8277187238775,
+    "std_return": 43.489145019746196,
+    "mean_discounted": 1048.6805517805312,
+    "std_discounted": 33.18091638839348,
+    "completed": 40,
+    "end_reasons": {
+      "time_limit": 40
+    },
+    "terms_per_episode": {
+      "avoid": 600.0,
+      "lane": 381.0955784388779,
+      "orient": 392.2351597476329,
+      "smooth": -0.26785971500004735,
+      "speed_ratio": 579.8251192302538,
+      "termination": 0.0
+    }
+  },
+  "obstacle/avoid_0.2m": {
+    "episodes": 40,
+    "mean_return": 332.48468733094774,
+    "std_return": 306.94820612187107,
+    "mean_discounted": 190.45256258388525,
+    "std_discounted": 195.94237975774612,
+    "completed": 3,
+    "end_reasons": {
+      "collision": 37,
+      "time_limit": 3
+    },
+    "terms_per_episode": {
+      "avoid": 124.5046963997257,
+      "lane": 103.0237619080747,
+      "orient": 110.04699142886693,
+      "smooth": -1.0484673765784265,
+      "speed_ratio": 171.8040969191915,
+      "termination": -18.5
+    },
+    "no_cue_episodes": 0,
+    "no_cue_collisions": 0,
+    "no_cue_collisions_without_echo": 0,
+    "no_cue_first_echo_gap_m": {
+      "never": 0,
+      "min": null,
+      "median": null,
+      "below_0_4m": 0
+    },
+    "cue_episodes": 40,
+    "cue_collisions": 37,
+    "cue_collisions_without_echo": 0,
+    "cue_first_echo_gap_m": {
+      "never": 0,
+      "min": 0.30552939042703253,
+      "median": 0.9107847586654,
+      "below_0_4m": 1
+    }
+  },
+  "obstacle/avoid_0.3m": {
+    "episodes": 40,
+    "mean_return": 659.7631718222472,
+    "std_return": 557.2485210487706,
+    "mean_discounted": 423.1460209726259,
+    "std_discounted": 386.38165478127206,
+    "completed": 15,
+    "end_reasons": {
+      "collision": 25,
+      "time_limit": 15
+    },
+    "terms_per_episode": {
+      "avoid": 253.1546963997257,
+      "lane": 168.27154116462847,
+      "orient": 177.49150403993903,
+      "smooth": -2.3177621418328647,
+      "speed_ratio": 297.2481327076965,
+      "termination": -12.5
+    },
+    "no_cue_episodes": 0,
+    "no_cue_collisions": 0,
+    "no_cue_collisions_without_echo": 0,
+    "no_cue_first_echo_gap_m": {
+      "never": 0,
+      "min": null,
+      "median": null,
+      "below_0_4m": 0
+    },
+    "cue_episodes": 40,
+    "cue_collisions": 25,
+    "cue_collisions_without_echo": 0,
+    "cue_first_echo_gap_m": {
+      "never": 0,
+      "min": 0.30552939042703253,
+      "median": 0.9107847586654,
+      "below_0_4m": 1
+    }
+  },
+  "obstacle/avoid_0.4m": {
+    "episodes": 40,
+    "mean_return": 1326.3476313672065,
+    "std_return": 197.27138082023646,
+    "mean_discounted": 900.1278875989467,
+    "std_discounted": 139.4425311252293,
+    "completed": 39,
+    "end_reasons": {
+      "time_limit": 39,
+      "collision": 1
+    },
+    "terms_per_episode": {
+      "avoid": 516.7543842046052,
+      "lane": 297.58441959904565,
+      "orient": 311.1622160236403,
+      "smooth": -4.245556641049859,
+      "speed_ratio": 552.2806762034709,
+      "termination": -0.5
+    },
+    "no_cue_episodes": 0,
+    "no_cue_collisions": 0,
+    "no_cue_collisions_without_echo": 0,
+    "no_cue_first_echo_gap_m": {
+      "never": 0,
+      "min": null,
+      "median": null,
+      "below_0_4m": 0
+    },
+    "cue_episodes": 40,
+    "cue_collisions": 1,
+    "cue_collisions_without_echo": 0,
+    "cue_first_echo_gap_m": {
+      "never": 0,
+      "min": 0.27243099085764266,
+      "median": 0.9107847586654,
+      "below_0_4m": 1
+    }
+  },
+  "obstacle/avoid_0.6m": {
+    "episodes": 40,
+    "mean_return": 1382.311151756115,
+    "std_return": 41.13965380848296,
+    "mean_discounted": 943.40995465318,
+    "std_discounted": 66.11292269978337,
+    "completed": 40,
+    "end_reasons": {
+      "time_limit": 40
+    },
+    "terms_per_episode": {
+      "avoid": 546.3630066582894,
+      "lane": 293.19870842362945,
+      "orient": 306.85971170725713,
+      "smooth": -3.613569984093599,
+      "speed_ratio": 562.3664565359712,
+      "termination": 0.0
+    },
+    "no_cue_episodes": 0,
+    "no_cue_collisions": 0,
+    "no_cue_collisions_without_echo": 0,
+    "no_cue_first_echo_gap_m": {
+      "never": 0,
+      "min": null,
+      "median": null,
+      "below_0_4m": 0
+    },
+    "cue_episodes": 40,
+    "cue_collisions": 0,
+    "cue_collisions_without_echo": 0,
+    "cue_first_echo_gap_m": {
+      "never": 0,
+      "min": 0.4043549557400882,
+      "median": 0.9107847586654,
+      "below_0_4m": 0
+    }
+  },
+  "obstacle/avoid_0.8m": {
+    "episodes": 40,
+    "mean_return": 1402.088422991695,
+    "std_return": 48.10224099953811,
+    "mean_discounted": 960.541430180781,
+    "std_discounted": 70.30200227277388,
+    "completed": 40,
+    "end_reasons": {
+      "time_limit": 40
+    },
+    "terms_per_episode": {
+      "avoid": 561.7353821127011,
+      "lane": 281.9622441821788,
+      "orient": 295.4353513246071,
+      "smooth": -3.3445854158861175,
+      "speed_ratio": 563.1877242780072,
+      "termination": 0.0
+    },
+    "no_cue_episodes": 0,
+    "no_cue_collisions": 0,
+    "no_cue_collisions_without_echo": 0,
+    "no_cue_first_echo_gap_m": {
+      "never": 0,
+      "min": null,
+      "median": null,
+      "below_0_4m": 0
+    },
+    "cue_episodes": 40,
+    "cue_collisions": 0,
+    "cue_collisions_without_echo": 0,
+    "cue_first_echo_gap_m": {
+      "never": 0,
+      "min": 0.6620960702454214,
+      "median": 0.9107847586654,
+      "below_0_4m": 0
+    }
+  },
+  "obstacle/avoid_1.0m": {
+    "episodes": 40,
+    "mean_return": 1420.6727808207054,
+    "std_return": 43.31451773460029,
+    "mean_discounted": 976.8529398274086,
+    "std_discounted": 62.53111185658785,
+    "completed": 40,
+    "end_reasons": {
+      "time_limit": 40
+    },
+    "terms_per_episode": {
+      "avoid": 575.5802992940705,
+      "lane": 272.74350357340285,
+      "orient": 286.21713852227833,
+      "smooth": -3.2313213408390284,
+      "speed_ratio": 563.9531787936328,
+      "termination": 0.0
+    },
+    "no_cue_episodes": 0,
+    "no_cue_collisions": 0,
+    "no_cue_collisions_without_echo": 0,
+    "no_cue_first_echo_gap_m": {
+      "never": 0,
+      "min": null,
+      "median": null,
+      "below_0_4m": 0
+    },
+    "cue_episodes": 40,
+    "cue_collisions": 0,
+    "cue_collisions_without_echo": 0,
+    "cue_first_echo_gap_m": {
+      "never": 0,
+      "min": 0.682955351943633,
+      "median": 0.9246457706645987,
+      "below_0_4m": 0
+    }
+  }
+}

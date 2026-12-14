@@ -1,0 +1,24 @@
+# Only cnn_RL/ and raspbot_avoid/ are part of this repository
+/raspbot_sim_only/
+/raspbot_sim_only.zip
+/raspbot_sim_v0/
+
+# QNX build output and a stray copy folder
+/cnn_RL/aarch64/o-le-g/*
+!/cnn_RL/aarch64/**/Makefile
+/cnn_RL/192.168.137.2/
+
+# Training runs (~11 GB) except the final model
+/raspbot_avoid/runs/*
+!/raspbot_avoid/runs/avoid_assist_6m/
+/raspbot_avoid/runs/avoid_assist_6m/checkpoints/
+
+# Python / build junk
+__pycache__/
+*.pyc
+.pytest_cache/
+*.o
+build/
+*.dep
+# Eclipse / QNX Momentics workspace state
+.metadata/

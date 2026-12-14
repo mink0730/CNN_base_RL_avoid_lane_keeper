@@ -1,0 +1,18 @@
+{
+  "extends": "avoid_env_split_dir_inner.json",
+  "_comment": "O-7 return assist (docs/OBSTACLE_AVOIDANCE.md): in the go-back state (inner lane, obstacles passed by > 5 cm or > 1.2 m ahead; seen_min 0: the sonar reads a ~50 cm echo right after every start, so seen < 1 for the first 3 s) the reward subtracts inner_penalty per frame (no time limit) and info carries a ground-truth teacher steering back to the outer lane, imitated with train.py --assist-coef. Policy inputs unchanged.",
+  "return_assist": {
+    "enabled": true,
+    "gap_m": 1.2,
+    "behind_m": 0.05,
+    "seen_min": 0.0,
+    "kp": 10.0,
+    "kh": 3.0,
+    "cte_cap_m": 0.1
+  },
+  "avoid_reward": {
+    "split": {
+      "inner_penalty": 1.2
+    }
+  }
+}

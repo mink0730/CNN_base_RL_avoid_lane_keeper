@@ -1,0 +1,22 @@
+{
+  "samples": 1000,
+  "rejected_draws": 44,
+  "cylinder_fraction": 0.138,
+  "car_fraction": 0.522,
+  "width_m": [
+    0.06040398073305213,
+    0.17424789364311025,
+    0.2988528197398413
+  ],
+  "offset_m": [
+    -0.07984372389657746,
+    0.07925284431670887
+  ],
+  "crosses_yellow": 0.215,
+  "crosses_outer_white": 0.285,
+  "blocks_lane_center": 0.934,
+  "pass_gap_m": [
+    0.2206019274430753,
+    0.31947957893606754
+  ]
+}

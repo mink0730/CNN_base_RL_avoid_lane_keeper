@@ -1,0 +1,8 @@
+# Simulation (tested with Python 3.10)
+mujoco==3.3.7
+numpy==1.26.4
+opencv-python==4.11.0.86
+# RL environment, training and policy demo
+gymnasium==1.4.0
+stable-baselines3==2.9.2
+torch==2.11.0

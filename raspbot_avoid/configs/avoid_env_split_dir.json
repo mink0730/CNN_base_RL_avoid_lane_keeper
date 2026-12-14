@@ -1,0 +1,7 @@
+{
+  "extends": "avoid_env_split.json",
+  "_comment": "O-7: avoid_env_split.json plus the driving direction (+1 ccw, -1 cw) as the last element of the sonar observation (rlenv/lane_env.py observation.direction_input). On a straight the ccw outer lane and the cw inner lane look alike, so without it the policy cannot tell the outer lane there and never returns after an avoidance (docs/OBSTACLE_AVOIDANCE.md).",
+  "observation": {
+    "direction_input": true
+  }
+}

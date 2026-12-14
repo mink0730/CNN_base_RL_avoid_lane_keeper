@@ -1,0 +1,7 @@
+{
+  "extends": "avoid_env_split_dir.json",
+  "_comment": "O-7 return curriculum: avoid_env_split_dir.json with 20 % of the episodes starting in the inner lane on a free road (rlenv/lane_env.py episode.inner_start_probability). The policy never practiced going back to the outer lane after an avoidance (docs/OBSTACLE_AVOIDANCE.md).",
+  "episode": {
+    "inner_start_probability": 0.2
+  }
+}

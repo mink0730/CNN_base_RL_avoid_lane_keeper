@@ -1,0 +1,92 @@
+# 장애물 회피 정책 QNX 이식 (O-7 최종 모델 → O-8)
+
+차선 주행과 장애물 회피를 하나의 정책(카메라 + 초음파)으로 하는 최종 모델을 Raspberry Pi 5 / QNX 8.0에서 돌리기 위한 파일과 절차입니다.
+
+- **모델:** `raspbot_avoid/runs/avoid_assist_6m/model.zip` (2026-12-14 확정, md5 `da228c6c3d119d6870102c03f5801ec7`)
+- **시뮬레이터 성능:** nominal 보이는 장애물 26/32(cue 있는 장애물 14/14), 숨은 장애물 15/16, 빈 도로 16/16(안쪽 차선 2%)
+- **회피 방식:** 회피는 초음파만으로 판단합니다. 장애물을 카메라에서 숨겨도 결과가 같습니다. 카메라는 차선 인식을 맡습니다.
+- 자세한 경과는 `raspbot_avoid/docs/OBSTACLE_AVOIDANCE.md`에 있습니다.
+
+## 파일
+
+| 파일 | 역할 |
+|---|---|
+| `rl_common/policy_avoid.bin` | 최종 모델 가중치 (RBPOLv02, 초음파 입력 9개, 7.4 MB) |
+| `rl_common/policy_fusion.hpp` | 추론. 초음파 입력 8개(이전 형식)와 9개(방향 입력 포함)를 모두 읽습니다. `sonar_inputs()`로 확인 |
+| `rl_common/sonar_features.hpp` | 초음파 측정 → 8개 값 (시뮬레이터 `SonarThread`와 차이 0) |
+| `rl_common/camera_nv12.hpp`, `preprocess.hpp` | NV12 2304×1296 → 84×84 → 3프레임 스택 |
+| `rl_common/policy_cnn.hpp` | CNN 본체와 조향 → PWM 변환(`SteeringPwm`, 기준 70 ± 30) |
+| `rl_common/tests/policy_avoid_test.cpp` + `policy_avoid_io.bin` | 최종 모델을 실제 시뮬레이터 관측 78개로 PyTorch와 비교 |
+| `1/examples/avoid_drive.cpp` | **실차 주행 프로그램** (카메라, 초음파, 추론, 모터) |
+
+## 정책 입력 (시뮬레이터와 같아야 하는 것)
+
+- **영상:** 84×84×9, 최근 3프레임. 30 FPS 프레임마다 한 번 추론합니다.
+- **초음파 9개:** `d0..d2`(최근 거리 3개, 1 m로 정규화), `v0..v2`(유효 여부), `age`, `seen`, `direction`.
+  - 앞의 8개는 `SonarEncoder::encode(프레임 캡처 시각)`이 만듭니다. 캡처 시각까지 **끝난** 측정만 씁니다.
+  - `direction`은 반시계(ccw)면 +1, 시계(cw)면 −1입니다. 위에서 본 주행 방향이고, ccw에서는 노란 중앙선과 안쪽 차선이 차의 왼쪽에 있습니다. 차는 항상 **바깥 차선**을 달립니다.
+- **출력:** 조향 a ∈ [−1, 1], 양수면 왼쪽입니다. PWM은 왼쪽 = ⌊70 − 30a + 0.5⌋, 오른쪽 = ⌊70 + 30a + 0.5⌋입니다.
+- **타이밍:** 초음파는 60 ms마다 측정하고(절대 타이머), 모터는 50 Hz로 가장 최근 행동만 씁니다. 시작할 때 1초 정지한 뒤 첫 프레임으로 스택을 초기화합니다.
+
+## PC에서 확인한 것 (x86-64, 2026-12-14)
+
+| 항목 | 결과 |
+|---|---|
+| `policy_avoid_test` (실제 관측 78개: ccw 보이는 장애물, cw 숨은 장애물, 빈 도로 + 합성) | 평균 행동 최대 차이 1.3e-6, 잘린 행동 8.3e-7, 특징 1.2e-5. **ALL OK** |
+| 방향 입력 뒤집기 | 행동이 최대 2.0 바뀜 (방향 입력을 씀) |
+| SB3 `predict(deterministic=True)` = 잘린 평균 | 확인 (내보내기 때 검사) |
+| 기존 테스트 (`policy_fusion_golden`, `sonar_golden`, `preprocess_golden`, `policy_golden`) | 모두 통과 |
+| 추론 시간 | 1.6 ms (단일 스레드) |
+| `avoid_drive.cpp` | QNX API 선언만 흉내 낸 헤더로 문법·타입만 확인 (`-Wall -Wextra -Wpedantic -Werror`). **QNX 빌드와 실행은 아직 안 함** |
+
+## 빌드 (Windows, QNX SDP 8.0)
+
+```bat
+call C:\Users\user\qnx800_2\qnxsdp-env.bat
+cd /d <cnn_RL\1 경로>
+make avoid_drive
+
+cd ..\rl_common\tests
+qcc -Vgcc_ntoaarch64le -lang-c++ -std=gnu++17 -O3 -I.. policy_avoid_test.cpp -o policy_avoid_test
+```
+
+## Pi에서 순서대로
+
+Pi의 한 폴더에 `avoid_drive`, `policy_avoid.bin`, `policy_avoid_test`, `policy_avoid_io.bin`을 복사합니다.
+
+1. **수치 확인:** `./policy_avoid_test policy_avoid.bin policy_avoid_io.bin`
+   - aarch64에서도 `ALL OK`가 나오는지, 추론 시간이 얼마인지 확인합니다. 예상은 4~8 ms입니다.
+2. **모터 없이 주행 판단 확인:** 차를 트랙 바깥 차선에 두고 손으로 밀어 봅니다.
+   ```sh
+   ./avoid_drive ccw --dry-run --seconds 20 --save-every 30
+   ```
+   - `avoid_log.csv`에는 프레임마다 다음이 남습니다: 캡처 시각, 추론 시간, 초음파 9개 값, 조향, PWM.
+   - 확인할 것:
+     - 커브에서 조향 부호가 맞는지 (ccw 왼쪽 커브 → a > 0)
+     - 장애물 앞 0.3~1 m에서 `d0..d2`가 줄어드는지
+     - 장애물 앞에서 a가 안쪽으로 크게 꺾이는지
+   - `policy_frame_N.png`(정책이 보는 84×84)가 시뮬레이터 화면과 비슷한지 봅니다.
+3. **바퀴를 띄우고 방향 확인:** `./avoid_drive ccw --seconds 5`
+   - 두 바퀴가 **앞으로** 도는지 봅니다. 뒤로 돌면 `--forward-bit 0`을 씁니다. `motor_min`에서는 0이 후진이었습니다.
+   - 손으로 장애물을 대거나 차를 기울여 조향이 생길 때 왼쪽/오른쪽 바퀴 속도가 맞게 바뀌는지 봅니다. a > 0이면 오른쪽 바퀴가 빨라야 합니다.
+4. **트랙 주행:**
+   - 처음에는 장애물 없이 `./avoid_drive ccw --seconds 30`, 이어서 `cw`로 달립니다.
+   - 그다음 멈춰 있는 모형차를 바깥 차선 직선 구간에 두고 달립니다.
+   - Ctrl+C를 누르거나, 시간 제한에 닿거나, 오류가 나면 모터가 멈춥니다.
+
+## 아직 확인하지 않은 것 (실차에서)
+
+- **전진 방향 비트와 좌우 배선:** 위 3단계에서 확인합니다.
+- **카메라 캡처 시각:** 콜백이 불린 시각을 캡처 시각으로 씁니다. 실제 캡처보다 늦으므로, 캡처 직후에 끝난 초음파 측정이 한 번 더 들어갈 수 있습니다(최대 수십 ms 차이). 카메라 지연을 재면 그만큼 빼도록 고칠 수 있습니다.
+- **뷰파인더 해상도:** 2304×1296이 아니면 프로그램이 시작하지 않고 종료합니다. 기본값이 다르면 `camera_resolution_probe`로 확인합니다.
+- **초음파 실측:** 시뮬레이터 랜덤화 범위가 가정값입니다(빔 각도, 이상값 비율). 로그의 `d0..d2`를 실측과 비교합니다.
+- **cue 없는 장애물:** 커브 바로 위 장애물은 초음파가 0.35 m 안에서야 보므로 피하지 못하는 것이 설계 한계입니다. 시험할 때는 직선 구간이나 커브에서 충분히 떨어진 곳에 둡니다.
+- **지연:** 학습은 추론 지연 0으로 했습니다. 실측 총 지연이 크면 차선 추종이 나빠질 수 있습니다(`raspbot_avoid/docs/QNX_DEPLOYMENT.md` 4절).
+
+## 모델을 다시 내보낼 때
+
+```bash
+cd raspbot_avoid
+python -m training.export_policy runs/avoid_assist_6m/model.zip ../cnn_RL/rl_common/policy_avoid.bin \
+    --golden-io ../cnn_RL/rl_common/tests/policy_avoid_io.bin --config configs/avoid_env_split_dir_assist.json
+```

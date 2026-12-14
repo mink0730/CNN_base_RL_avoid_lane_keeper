@@ -1,0 +1,9 @@
+{
+  "extends": "avoid_env.json",
+  "_comment": "O-7 reward A: the lane reward follows a target line that moves to the inner lane near an obstacle (rlenv/reward.py TargetLaneReward; docs/OBSTACLE_AVOIDANCE.md).",
+  "avoid_reward": {
+    "mode": "target",
+    "target_start_m": 1.0,
+    "target_full_m": 0.6
+  }
+}
