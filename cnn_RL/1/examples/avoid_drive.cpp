@@ -22,6 +22,7 @@
 //
 // Usage: avoid_drive ccw|cw [--policy policy_avoid.bin] [--unit 3] [--seconds 30]
 //                    [--dry-run] [--forward-bit 1] [--log avoid_log.csv] [--save-every 0]
+//                    [--sonar-log sonar_log.csv]
 //   ccw/cw: driving direction around the track, seen from above (ccw: the inner lane and the
 //   yellow center line are on the car's left). The car drives the OUTER lane.
 #include <camera/camera_api.h>
@@ -69,6 +70,11 @@ constexpr int kEchoEvent = 1;
 constexpr double kSonarPeriodS = 0.06;            // sonar.period_s
 constexpr std::uint64_t kEdgeTimeoutNs = 50'000'000ULL;
 constexpr double kSpeedOfSoundCmPerUs = 0.0343;
+// HC-SR04 cannot measure below 2 cm (simulator min_range_m 0.02). A shorter pulse is an
+// artifact: on the car ~7% of readings came out near 0 cm (both echo edges delivered almost
+// together), which the policy reads as an obstacle at the bumper. Such readings are dropped
+// (NaN, like a timeout / no echo).
+constexpr double kMinRangeCm = 2.0;
 constexpr double kMotorPeriodS = 1.0/50;          // timing.motor_update_hz
 constexpr double kStartStopS = 1.0;               // wheels stopped before the first action
 constexpr double kFrameWatchdogS = 0.25;          // stop if no frame for this long while driving
@@ -174,6 +180,9 @@ struct Shared {
     std::atomic<double> last_frame_s{0.};
     std::atomic<bool> failed{false};
     std::atomic<bool> stopping{false};
+
+    double start_s = 0.;                // program start (log times are relative to it)
+    std::atomic<unsigned> sonar_readings{0}, sonar_timeouts{0}, sonar_short{0};
 };
 
 void fail(Shared& shared, const char* what) {
@@ -227,7 +236,9 @@ void drain_edges(int channel) {                   // drop edges left over from a
     }
 }
 
-void sonar_loop(Shared& shared, qnx_gpio::Client& gpio, int channel) {
+// sonar_log (optional): one line per measurement: t_s (completion, from program start),
+// raw_cm (before the 2 cm check; empty on timeout), status ok / timeout / short.
+void sonar_loop(Shared& shared, qnx_gpio::Client& gpio, int channel, FILE* sonar_log) {
     double next = now_s();
     while (!shared.stopping) {
         sleep_until(next);
@@ -239,11 +250,21 @@ void sonar_loop(Shared& shared, qnx_gpio::Client& gpio, int channel) {
             return;
         }
         double rising = 0., falling = 0.;
-        double distance_cm = NAN;                  // NaN = timeout, as SonarEncoder expects
+        double raw_cm = NAN;
         if (receive_edge(channel, &rising) && receive_edge(channel, &falling) && falling > rising) {
-            distance_cm = (falling - rising)*1e6*kSpeedOfSoundCmPerUs/2.0;
+            raw_cm = (falling - rising)*1e6*kSpeedOfSoundCmPerUs/2.0;
         }
-        const double completion = std::isnan(distance_cm) ? now_s() : falling;
+        const bool timeout = std::isnan(raw_cm);
+        const bool too_short = !timeout && raw_cm < kMinRangeCm;
+        const double distance_cm = too_short ? NAN : raw_cm;   // NaN = no reading, as SonarEncoder expects
+        const double completion = timeout ? now_s() : falling;
+        ++shared.sonar_readings;
+        if (timeout) ++shared.sonar_timeouts;
+        if (too_short) ++shared.sonar_short;
+        if (sonar_log) {
+            if (timeout) std::fprintf(sonar_log, "%.6f,,timeout\n", completion - shared.start_s);
+            else std::fprintf(sonar_log, "%.6f,%.2f,%s\n", completion - shared.start_s, raw_cm, too_short ? "short" : "ok");
+        }
         {
             std::lock_guard<std::mutex> lock(shared.sonar_mutex);
             shared.encoder.push(completion, distance_cm);
@@ -287,6 +308,7 @@ struct Options {
     bool dry_run = false;
     std::uint8_t forward_bit = 1;
     std::string log = "avoid_log.csv";
+    std::string sonar_log;              // empty: no per-measurement sonar log
     long save_every = 0;
 };
 
@@ -365,6 +387,7 @@ bool parse(int argc, char** argv, Options* opt) {
         if (a == "--dry-run") opt->dry_run = true;
         else if (a == "--policy" && has) opt->policy = argv[++i];
         else if (a == "--log" && has) opt->log = argv[++i];
+        else if (a == "--sonar-log" && has) opt->sonar_log = argv[++i];
         else if (a == "--unit" && has) opt->unit = std::strtol(argv[++i], nullptr, 10);
         else if (a == "--seconds" && has) opt->seconds = std::strtod(argv[++i], nullptr);
         else if (a == "--save-every" && has) opt->save_every = std::strtol(argv[++i], nullptr, 10);
@@ -383,7 +406,7 @@ int main(int argc, char** argv) {
     Options opt;
     if (!parse(argc, argv, &opt)) {
         std::fprintf(stderr, "Usage: %s ccw|cw [--policy policy_avoid.bin] [--unit 3] [--seconds 30] [--dry-run]\n"
-                             "       [--forward-bit 1] [--log avoid_log.csv] [--save-every N]\n", argv[0]);
+                             "       [--forward-bit 1] [--log avoid_log.csv] [--save-every N] [--sonar-log sonar_log.csv]\n", argv[0]);
         return 1;
     }
     std::signal(SIGINT, interrupt);
@@ -441,13 +464,27 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    FILE* sonar_log = nullptr;
+    if (!opt.sonar_log.empty()) {
+        sonar_log = std::fopen(opt.sonar_log.c_str(), "w");
+        if (!sonar_log) {
+            std::fprintf(stderr, "cannot open %s\n", opt.sonar_log.c_str());
+            camera_close(handle);
+            ConnectDetach(connection);
+            ChannelDestroy(channel);
+            return 1;
+        }
+        std::fprintf(sonar_log, "t_s,raw_cm,status\n");
+    }
+
     Shared shared;
     const double start_s = now_s();
+    shared.start_s = start_s;
     std::printf("avoid_drive: %s, policy %s, %s, %.0f s after a %.0f s stop. Ctrl+C stops.\n",
                 argv[1], opt.policy.c_str(), opt.dry_run ? "DRY RUN (no motor commands)" : "MOTORS ON",
                 opt.seconds, kStartStopS);
     std::fflush(stdout);
-    std::thread sonar(sonar_loop, std::ref(shared), std::ref(gpio), channel);
+    std::thread sonar(sonar_loop, std::ref(shared), std::ref(gpio), channel, sonar_log);
     std::thread motor(motor_loop, std::ref(shared), std::ref(motors));
     std::thread control(control_loop, std::ref(shared), std::ref(policy), std::cref(opt), start_s);
     set_priority(sonar, 22, "sonar");               // edge timestamps need the lowest latency
@@ -467,6 +504,9 @@ int main(int argc, char** argv) {
     (void)camera_close(handle);
     ConnectDetach(connection);
     ChannelDestroy(channel);
+    if (sonar_log) std::fclose(sonar_log);
+    std::printf("sonar: %u readings, %u timeouts, %u dropped below %.0f cm\n", shared.sonar_readings.load(),
+                shared.sonar_timeouts.load(), shared.sonar_short.load(), kMinRangeCm);
     std::printf("stopped (%s). log: %s\n", shared.failed ? "error" : (interrupted ? "Ctrl+C" : "time limit"),
                 opt.log.c_str());
     return shared.failed ? 1 : 0;

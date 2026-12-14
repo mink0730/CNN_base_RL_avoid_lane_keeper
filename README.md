@@ -141,6 +141,7 @@ Pi 한 폴더에 `avoid_drive`, `policy_avoid.bin`(+ 확인용 `policy_avoid_tes
 | `--forward-bit 0\|1` | 모터 전진 방향 비트 (기본 1) |
 | `--log <파일>` | 프레임별 CSV 로그 (기본 `avoid_log.csv`) |
 | `--save-every <N>` | N 프레임마다 정책 입력 화면(84×84) PNG 저장 |
+| `--sonar-log <파일>` | 초음파 측정마다 원래 거리와 상태(ok / timeout / short)를 CSV로 기록 |
 
 - 시작하면 1초 정지 후 출발합니다.
 - 다음 중 하나라도 생기면 모터가 멈춥니다: Ctrl+C, 시간 제한, 카메라 프레임이 0.25초 끊김, 장치 오류.

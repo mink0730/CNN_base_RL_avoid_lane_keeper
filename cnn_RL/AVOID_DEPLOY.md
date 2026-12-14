@@ -58,7 +58,7 @@ Pi의 한 폴더에 `avoid_drive`, `policy_avoid.bin`, `policy_avoid_test`, `pol
    - aarch64에서도 `ALL OK`가 나오는지, 추론 시간이 얼마인지 확인합니다. 예상은 4~8 ms입니다.
 2. **모터 없이 주행 판단 확인:** 차를 트랙 바깥 차선에 두고 손으로 밀어 봅니다.
    ```sh
-   ./avoid_drive ccw --dry-run --seconds 20 --save-every 30
+   ./avoid_drive ccw --dry-run --seconds 20 --save-every 30 --unit 4   # 카메라가 2번 커넥터면 unit 4
    ```
    - `avoid_log.csv`에는 프레임마다 다음이 남습니다: 캡처 시각, 추론 시간, 초음파 9개 값, 조향, PWM.
    - 확인할 것:
@@ -73,6 +73,23 @@ Pi의 한 폴더에 `avoid_drive`, `policy_avoid.bin`, `policy_avoid_test`, `pol
    - 처음에는 장애물 없이 `./avoid_drive ccw --seconds 30`, 이어서 `cw`로 달립니다.
    - 그다음 멈춰 있는 모형차를 바깥 차선 직선 구간에 두고 달립니다.
    - Ctrl+C를 누르거나, 시간 제한에 닿거나, 오류가 나면 모터가 멈춥니다.
+
+## 초음파 점검 (2026-12-14 실차 dry-run 후 추가)
+
+첫 dry-run(바깥 차선 직선, 20초)에서 0.05 cm 같은 불가능한 거리가 601프레임 중 46프레임(약 7.7%)에 나왔고, 정책은 그때마다 조향 약 0.6으로 반응했습니다. 두 Echo 신호 알림이 거의 동시에 도착해 생기는 것으로 추정합니다. 그래서 `avoid_drive`는 이제 **2 cm 미만 측정을 버립니다**(측정값 없음으로 처리, HC-SR04 측정 하한). 종료할 때 `sonar: N readings, T timeouts, S dropped below 2 cm`를 출력합니다.
+
+`--sonar-log sonar_log.csv`를 주면 측정마다 한 줄(`t_s,raw_cm,status`)을 남깁니다. 차를 세워 두고 각각 10~20초씩 잽니다.
+
+| 시험 | 기대 |
+|---|---|
+| 앞 1 m 이상 빈 공간 | 대부분 `timeout` 또는 100 cm 넘는 값 |
+| 벽(상자) 앞 30 cm, 60 cm | 평균이 실제 거리 ±1 cm, 흔들림(표준편차) 1 cm 안팎 |
+| 바깥 차선 직선 가운데, 앞이 빈 트랙 | `short`가 거의 없음, 1 m 안의 `ok`가 없음(바닥 반사 없음) |
+
+```sh
+./avoid_drive ccw --dry-run --seconds 15 --unit 4 --sonar-log sonar_log.csv
+awk -F, 'NR>1{c[$3]++} $3=="ok"{n++; s+=$2; q+=$2*$2} END{for(k in c) printf "%s %d  ", k, c[k]; if(n) printf "\nok mean %.1f cm, std %.1f cm\n", s/n, sqrt(q/n-(s/n)^2)}' sonar_log.csv
+```
 
 ## 아직 확인하지 않은 것 (실차에서)
 
