@@ -10,8 +10,9 @@ Factors (see docs/RL_ENVIRONMENT.md, Step 9):
             gamma (tone curve), noise (x sensor noise strength)
   scene     light (x headlight/light/track-emission intensity), floor (x floor color),
             ink (x track art color)
-  camera    pitch_deg (added to the 31.34 deg mount, + = more downward), height_m, lateral_m
-            (mount offsets), k1_scale (x lens distortion k1)
+  camera    pitch_deg (added to the 31.34 deg mount, + = more downward), yaw_deg, roll_deg (O-8), height_m, lateral_m
+            (mount offsets), k1_scale (x lens distortion k1), focal_scale (x lens focal length,
+            >1 = narrower view, the scene looks magnified; real-car frames fit about 1.2)
   dynamics  torque (x motor torque, also battery voltage), left_right (left/right wheel
             gain ratio, >1 = left stronger), dead_zone (normalized PWM, nominal 0.0795),
             response_time (motor first-order time constant s, nominal 0.06),
@@ -50,9 +51,12 @@ class Conditions:
     floor: float = 1.
     ink: float = 1.
     pitch_deg: float = 0.
+    yaw_deg: float = 0.
+    roll_deg: float = 0.
     height_m: float = 0.
     lateral_m: float = 0.
     k1_scale: float = 1.
+    focal_scale: float = 1.
     torque: float = 1.
     left_right: float = 1.
     dead_zone: float = field(default_factory=lambda: float(MOTOR.get('dead_zone', 0.)))
@@ -112,7 +116,7 @@ class DomainApplier:
             inertia=m.body_inertia.copy(), torque=sim.motor.torque, response_time=sim.motor.response_time, scale=sim.scale.copy(),
             noise=task.noise_strength, latency=task.timing.latency_steps)
         self.lens0 = WideLens.from_config(CAMERA)
-        self._lens_cache = {1.: self.lens0}
+        self._lens_cache = {(1., 1.): self.lens0}
         self.conditions = Conditions()
 
     def apply(self, c: Conditions):
@@ -132,14 +136,24 @@ class DomainApplier:
         # camera mount: body frame x forward, y left, z up; pitch about the camera's own x axis
         m.cam_pos[self.cam] = n['cam_pos']+np.array([0., c.lateral_m, c.height_m])
         half = math.radians(c.pitch_deg)/2
-        m.cam_quat[self.cam] = _quat_mul(n['cam_quat'], np.array([math.cos(half), -math.sin(half), 0., 0.]))
+        quat = _quat_mul(n['cam_quat'], np.array([math.cos(half), -math.sin(half), 0., 0.]))
+        # O-8 mount yaw (+ = camera turned left, about its own y axis) and roll (about its z axis)
+        if c.yaw_deg or c.roll_deg:
+            y, r = math.radians(c.yaw_deg)/2, math.radians(c.roll_deg)/2
+            quat = _quat_mul(_quat_mul(quat, np.array([math.cos(y), 0., math.sin(y), 0.])),
+                             np.array([math.cos(r), 0., 0., math.sin(r)]))
+        m.cam_quat[self.cam] = quat
         # lens distortion: a different k1 needs a different pinhole fovy and remap tables
-        key = round(c.k1_scale, 6)
+        # focal_scale is snapped to 0.025 steps so the lens tables (~0.1 s to build) are reused
+        focal = round(c.focal_scale*40)/40
+        key = (round(c.k1_scale, 6), focal)
         if key not in self._lens_cache:
-            self._lens_cache[key] = WideLens(self.lens0.width, self.lens0.height, self.lens0.focal_px,
+            if len(self._lens_cache) > 64:   # continuous draws: keep the cache bounded
+                self._lens_cache = {(1., 1.): self.lens0}
+            self._lens_cache[key] = WideLens(self.lens0.width, self.lens0.height, self.lens0.focal_px*focal,
                                              self.lens0.k1*c.k1_scale)
         lens = self._lens_cache[key]
-        m.cam_fovy[self.cam] = n['cam_fovy'] if key == 1. else lens.render_fovy
+        m.cam_fovy[self.cam] = n['cam_fovy'] if key == (1., 1.) else lens.render_fovy
         sim._lenses = {(lens.width, lens.height): lens}
         # dynamics
         sim.motor.torque = n['torque']*c.torque
@@ -158,7 +172,7 @@ class DomainApplier:
 
 
 LOG_UNIFORM = {'exposure', 'gamma', 'noise', 'light', 'floor', 'ink', 'torque', 'left_right', 'friction',
-               'k1_scale', 'mass', 'response_time'}
+               'k1_scale', 'focal_scale', 'mass', 'response_time'}
 PER_CHANNEL = {'channel_gain', 'offset_dn'}
 CONFIG_NAMES = {'offset_dn': 'offset', 'dead_zone_pwm': 'dead_zone'}
 

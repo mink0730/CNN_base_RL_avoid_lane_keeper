@@ -47,6 +47,8 @@ from rlenv.sonar_thread import DEFAULTS as SONAR_DEFAULTS, SonarThread, sonar_si
 from rlenv import sonar_rand
 from rlenv.track import DIRECTIONS, Track
 from rlenv.obstacle_course import YELLOW_SIDE, ObstacleCourse
+from rlenv.hsv_segment import segment as hsv_segment
+from rlenv.realism import Realism
 from simulator.obstacles import ObstaclePool
 
 CONFIG = Path(__file__).resolve().parents[1]/'configs/rl_env.json'
@@ -94,6 +96,12 @@ class LaneTask:
         self.inner_start = float(episode.get('inner_start_probability', 0.))
         if not 0 <= self.inner_start <= 1:
             raise ValueError('episode.inner_start_probability must be in [0, 1]')
+        # O-8 recovery starts: like inner starts, but with a large heading error (up to
+        # recovery_heading_rad), so the policy practices getting back from bad poses.
+        self.recovery_start = float(episode.get('recovery_start_probability', 0.))
+        self.recovery_heading = float(episode.get('recovery_heading_rad', .7))
+        if not 0 <= self.recovery_start <= 1 or self.inner_start+self.recovery_start > 1:
+            raise ValueError('episode.recovery_start_probability must be in [0, 1 - inner_start_probability]')
         self.tracks = {d: Track(d) for d in DIRECTIONS}
         if self.start_lateral >= min(t.half_width_range[0] for t in self.tracks.values()):
             raise ValueError('start_lateral_m must keep the car inside the lane')
@@ -161,6 +169,15 @@ class LaneTask:
         self.applier = DomainApplier(self) if self.randomize else None
         self.conditions = Conditions()
         self.track = None
+        # O-8: HSV label image as the policy frame (rlenv/hsv_segment.py), and the real-car
+        # additions of rlenv/realism.py (only together with domain randomization).
+        self.use_hsv = bool(cfg.get('observation', {}).get('hsv', False))
+        realism = cfg.get('realism', {})
+        self.realism = Realism(self, realism) if realism.get('enabled', False) else None
+        if self.realism is not None and self.use_sonar:
+            self.sonar_thread.filter = self.realism.sonar
+        self.cue_kw = dict(range_m=self.sonar_thread.range_m, gap=min(.6, self.sonar_thread.range_m-.1)) \
+            if self.use_sonar else {}
 
     # ----- camera ------------------------------------------------------------------------
     def camera_frame(self, region=None):
@@ -175,8 +192,12 @@ class LaneTask:
         """84x84x3 policy frame of the current state; sensor noise is added at block-average
         level (see CameraNoise). Only the crop region is rendered."""
         small = preprocess_crop(self.camera_frame(CROP_REGION))
+        if self.realism is not None:
+            small = self.realism.frame(small)
         if self.noise_strength > 0:
             small = self.noise.apply_block_average(small, BLOCK_ROWS*BLOCK_COLS)
+        if self.use_hsv:
+            small = hsv_segment(small)
         return small
 
     # ----- episode -----------------------------------------------------------------------
@@ -202,11 +223,17 @@ class LaneTask:
         lateral = options.get('lateral', self.rng.uniform(-self.start_lateral, self.start_lateral))
         # drawn only when enabled, so the random streams of other configs are unchanged
         inner_start = 'lateral' not in options and self.inner_start > 0 and bool(self.rng.random() < self.inner_start)
-        if inner_start:     # inner lane center at this station (+ the usual start offset), no obstacles
+        recovery = (not inner_start and 'lateral' not in options and self.recovery_start > 0
+                    and bool(self.rng.random() < self.recovery_start/(1-self.inner_start)))
+        if inner_start or recovery:     # inner lane center at this station (+ the usual start offset), no obstacles
             x, y, yaw = self.track.pose_at(station)
             lateral -= self.inner_tracks[direction].metrics(x, y, yaw)['cte']
             options = dict(options, obstacles=options.get('obstacles', False))
-        heading = options.get('heading', self.rng.uniform(-self.start_heading, self.start_heading))
+        limit = self.recovery_heading if recovery else self.start_heading
+        heading = options.get('heading', self.rng.uniform(-limit, limit))
+        self.start_station = station
+        if self.realism is not None:
+            self.realism.reset(np.random.default_rng(self.rng.integers(2**63)), self.randomize)
         conditions = options.get('conditions')
         if conditions is None and self.randomize:
             conditions = sample(np.random.default_rng(self.rng.integers(2**63)), self.ranges)
@@ -240,7 +267,7 @@ class LaneTask:
         self.stack.reset(self.policy_frame())
         self.state = self._state()
         self.start = dict(direction=direction, station=float(station), lateral=float(lateral),
-                          heading=float(heading), inner_start=inner_start)
+                          heading=float(heading), inner_start=inner_start, recovery_start=recovery)
         info = self._info(None, 0.)
         obs = self.observation()
         if self.use_assist:
@@ -277,7 +304,7 @@ class LaneTask:
             # each obstacle episode is avoidable from the sonar alone (~45 % of draws have it).
             if self.obstacle_cfg['require_cue']:
                 for _ in range(200):
-                    if all(ObstacleCourse.sonar_cue(self.track, o) for o in want):
+                    if all(ObstacleCourse.sonar_cue(self.track, o, **self.cue_kw) for o in want):
                         break
                     want = self.course.sample(rng, self.track, station)
                 else:
@@ -287,10 +314,11 @@ class LaneTask:
         # sonar_cue); hidden ones without the cue leave the policy no cue until ~0.3 m, a
         # situation that does not exist on the car (the camera does see them). On in
         # configs/avoid_env.json (decision 2026-12-12).
-        self.sonar_cue = all(ObstacleCourse.sonar_cue(self.track, o) for o in self.obstacles)
+        self.sonar_cue = all(ObstacleCourse.sonar_cue(self.track, o, **self.cue_kw) for o in self.obstacles)
         restrict = bool(self.obstacle_cfg['hide_requires_cue']) and 'hidden' not in options
         self.hidden = hidden and bool(self.obstacles) and (self.sonar_cue or not restrict)
-        self.pool.place([replace(o.world, camera_visible=not self.hidden) for o in self.obstacles])
+        clutter = self.realism.clutter if self.realism is not None else []
+        self.pool.place([replace(o.world, camera_visible=not self.hidden) for o in self.obstacles]+clutter)
 
     def observation(self):
         """Frame stack, or {'image': stack, 'sonar': vector} with the sonar enabled."""
@@ -308,7 +336,8 @@ class LaneTask:
         a = float(np.asarray(action, dtype=np.float64).reshape(-1)[0])
         if not math.isfinite(a):
             raise ValueError('action must be finite')
-        pwm = self.mapping.to_pwm(a)
+        wheel = self.realism.steer(a) if self.realism is not None else a
+        pwm = self.mapping.to_pwm(wheel)
         self.driver.act(pwm[0]/255, pwm[1]/255)
         self.frame += 1
         previous_station = self.state['station']

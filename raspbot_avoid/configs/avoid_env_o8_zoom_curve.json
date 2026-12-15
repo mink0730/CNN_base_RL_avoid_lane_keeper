@@ -1,0 +1,6 @@
+{
+  "extends": "avoid_env_o8_center.json",
+  "_comment": "O-8 real-car zoom + curve fine-tune from avoid_o8_center_2m 2.0M (model B). Real-car frames fit the simulator lens best at focal x1.2 (angle changes fit worse), and model B at x1.2 cuts curves by 5.6 cm (ccw) like the real car; the x1.0-1.35 run (avoid_o8_zoom_1500k) barely changed that. Here: focal x1.15-1.25 only (with --randomize), and the split reward's curve term -1.0 x clip((s - 1 cm)/(4 cm - 1 cm), 0, 1) for the offset s toward the yellow line in curves (rlenv/reward.py SplitReward). Center term as model B.",
+  "randomization": {"focal_scale": [1.15, 1.25]},
+  "avoid_reward": {"split": {"curve_inner_penalty": 1.0, "curve_inner_deadband_m": 0.01, "curve_inner_full_m": 0.04, "curve_min_curvature": 0.5}}
+}

@@ -1,0 +1,5 @@
+{
+  "extends": "avoid_env_o8_center.json",
+  "_comment": "O-8 stronger curve-centering fine-tune from avoid_o8_center_2m 2.0M (2026-12-15): on the real car that model still cuts the curves (front over the yellow line in ~25% of frames; sim curve offset +2.5..3 cm, plateaued). Center penalty 0.4 -> 0.8, deadband 2 -> 1 cm, full at 6 -> 4 cm.",
+  "avoid_reward": {"split": {"center_penalty": 0.8, "center_deadband_m": 0.01, "center_full_m": 0.04, "center_clear_m": 1.0}}
+}

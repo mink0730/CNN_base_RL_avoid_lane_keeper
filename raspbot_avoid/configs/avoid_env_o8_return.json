@@ -1,0 +1,7 @@
+{
+  "extends": "avoid_env_o8.json",
+  "_comment": "O-8 return fine-tune from avoid_o8_hsv_8m (8M): the 8M model returned weakly to the outer lane under randomization (1 s return shift median 6.5 cm vs 12.3 cm for avoid_assist_6m; 4 passed-but-never-back). Stronger return teacher (kp 10->14, kh 3->4, cte cap 0.10->0.12 m), inner-lane penalty 1.2->1.6, and the steering response drawn closer to the measured real curve (less turn at large |a|) with a lower gain range.",
+  "return_assist": {"kp": 14.0, "kh": 4.0, "cte_cap_m": 0.12},
+  "avoid_reward": {"split": {"inner_penalty": 1.6}},
+  "realism": {"steer_blend": [0.2, 1.2], "steer_gain": [0.8, 1.1]}
+}

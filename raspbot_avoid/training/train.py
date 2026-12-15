@@ -84,6 +84,8 @@ def main():
                              'with return_assist enabled)')
     parser.add_argument('--assist-until', type=float, default=.6,
                         help='fraction of the training at which the assist weight has fallen linearly to 0')
+    parser.add_argument('--assist-floor', type=float, default=0.,
+                        help='assist weight kept to the end of the training (0: falls to 0 at --assist-until)')
     parser.add_argument('--clip-vf', type=float, default=.2,
                         help='value clip range in return units (0: off). SB3 clips the change of the value '
                              'prediction by this absolute amount, too tight once returns are in the hundreds')
@@ -165,7 +167,7 @@ def main():
         if not config.get('return_assist', {}).get('enabled'):
             parser.error('--assist-coef needs a config with return_assist enabled')
         from training.symmetric_ppo import AssistRolloutBuffer
-        assist = dict(assist_coef=args.assist_coef, assist_until=args.assist_until)
+        assist = dict(assist_coef=args.assist_coef, assist_until=args.assist_until, assist_floor=args.assist_floor)
     if args.init and args.init_widen:
         parser.error('use --init or --init-widen, not both')
     if args.init_widen and not direction_input:

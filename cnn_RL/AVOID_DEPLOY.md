@@ -108,6 +108,22 @@ awk -F, 'NR>1{c[$3]++} $3=="ok"{n++; s+=$2; q+=$2*$2} END{for(k in c) printf "%s
 - **cue 없는 장애물:** 커브 바로 위 장애물은 초음파가 0.35 m 안에서야 보므로 피하지 못하는 것이 설계 한계입니다. 시험할 때는 직선 구간이나 커브에서 충분히 떨어진 곳에 둡니다.
 - **지연:** 학습은 추론 지연 0으로 했습니다. 실측 총 지연이 크면 차선 추종이 나빠질 수 있습니다(`raspbot_avoid/docs/QNX_DEPLOYMENT.md` 4절).
 
+## O-8 모델 실행 옵션 (2026-12-15)
+O-8 모델은 HSV 라벨 입력과 0.6 m 초음파로 학습했습니다. 반드시 `--o8`을 붙입니다.
+
+| 옵션 | 뜻 |
+|---|---|
+| `--o8` | HSV 입력(`rl_common/hsv_segment.hpp`), 초음파 정규화 0.6 m, 0.6 m보다 먼 측정 버림 |
+| `--sonar-range R` | `--o8` 뒤에 쓰면 거리 기준을 R m로 바꿈. 0이면 초음파 끔(차선만 확인할 때). 실차에서는 트랙 밖 물체 반향 때문에 0.5를 씀 |
+| `--trim T` | 바퀴 조향에 T를 더함(+ = 왼쪽). PWM 한 칸이 0.0333. 정책이 폐루프로 상쇄해서 효과는 작음 |
+| `--steer-max M` | 바퀴 조향을 ±M으로 제한. 0.85, 0.75로 시험했지만 커브 쏠림은 줄지 않음 |
+| `--steer-scale K`, `--fixed-action A` | 조향 배율, 고정 조향 시험 |
+
+```bash
+./avoid_drive ccw --unit 4 --o8 --sonar-range 0.5 --policy policy_avoid_o8_zc.bin --seconds 40 --save-every 15
+```
+모델 파일은 저장소에 없습니다. 학습과 실차 결과는 `raspbot_avoid/docs/OBSTACLE_AVOIDANCE.md`의 O-8 절에 있습니다.
+
 ## 모델을 다시 내보낼 때
 
 ```bash

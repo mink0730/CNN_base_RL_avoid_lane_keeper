@@ -28,7 +28,8 @@ policy never tried that turn on a straight, so the return reward was never exper
 
 shows it directly, on the states the policy itself visits (DAgger-like). Its weight falls
 linearly from assist_coef to 0 at assist_until (fraction of training), so the final policy
-holds the return through the reward alone. Training-time only; the policy is unchanged.
+holds the return through the reward alone. assist_floor > 0 (O-8) keeps that much weight to the
+end instead: with 0 the fine-tunes returned at about half the teacher's steering. Training-time only; the policy is unchanged.
 
 train() is SB3 2.x PPO.train with the symmetry and assist terms added (marked).
 """
@@ -112,20 +113,24 @@ class AssistLabels(BaseCallback):
 
 
 class SymmetricPPO(PPO):
-    def __init__(self, *args, sym_coef=0., direction_input=False, assist_coef=0., assist_until=.6, **kwargs):
+    def __init__(self, *args, sym_coef=0., direction_input=False, assist_coef=0., assist_until=.6, assist_floor=0., **kwargs):
         self.sym_coef = float(sym_coef)
         self.direction_input = bool(direction_input)
         self.assist_coef, self.assist_until = float(assist_coef), float(assist_until)
-        if not (self.assist_coef >= 0 and 0 < self.assist_until <= 1):
-            raise ValueError('need assist_coef >= 0 and 0 < assist_until <= 1')
+        self.assist_floor = float(assist_floor)
+        if not (self.assist_coef >= 0 and 0 < self.assist_until <= 1 and 0 <= self.assist_floor <= self.assist_coef):
+            raise ValueError('need assist_coef >= 0, 0 < assist_until <= 1 and 0 <= assist_floor <= assist_coef')
         if self.assist_coef > 0:
             kwargs['rollout_buffer_class'] = AssistRolloutBuffer
         super().__init__(*args, **kwargs)
 
     def assist_weight(self):
-        """assist_coef falling linearly to 0 at assist_until of the training."""
+        """assist_coef falling linearly to 0 at assist_until of the training, never below assist_floor."""
         done = 1-self._current_progress_remaining
-        return getattr(self, 'assist_coef', 0.)*max(0., 1-done/getattr(self, 'assist_until', 1.))
+        coef = getattr(self, 'assist_coef', 0.)
+        if coef <= 0:
+            return 0.
+        return max(getattr(self, 'assist_floor', 0.), coef*max(0., 1-done/getattr(self, 'assist_until', 1.)))
 
     def _init_callback(self, callback, progress_bar=False):
         if getattr(self, 'assist_coef', 0.) > 0:

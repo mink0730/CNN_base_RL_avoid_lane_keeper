@@ -72,7 +72,7 @@ def episode_set(task, counts=FULL, seed=SEED):
                 track = task.tracks[options['direction']]
                 for _ in range(MAX_REDRAWS):
                     lane = task.course.sample(rng, track, options['station'])
-                    if group == 'visible' or all(ObstacleCourse.sonar_cue(track, o) for o in lane):
+                    if group == 'visible' or all(ObstacleCourse.sonar_cue(track, o, **getattr(task, "cue_kw", {})) for o in lane):
                         break
                 else:
                     raise RuntimeError('no cue obstacle found for a hidden episode')
@@ -86,7 +86,7 @@ def run_episode(task, policy, group, start):
         policy.reset()
     obs, info = task.reset(seed=start['seed'], options=start['options'])
     obstacles = list(task.obstacles)
-    lanes, ctes, actions, rewards = [], [], [], []
+    lanes, ctes, actions, rewards, offsets = [], [], [], [], []
     swerve_gap, passed_frame = None, None
     last_curve, after_curve = -math.inf, 0
     while True:
@@ -100,6 +100,7 @@ def run_episode(task, policy, group, start):
                 and info['distance']-last_curve < AFTER_CURVE_M:
             after_curve += 1
         lanes.append(info['lane'])
+        offsets.append(info['cte']*(1. if info['direction'] == 'ccw' else -1.))   # + = toward the yellow line
         if info['lane'] == 'outer':
             ctes.append(info['cte'])
         if obstacles and swerve_gap is None and info['lane'] == 'inner' and not info['passed']:
@@ -120,6 +121,25 @@ def run_episode(task, policy, group, start):
         outer_after = np.flatnonzero(~inner[passed_frame:])
         back = [k for k in outer_after if not inner[passed_frame+k:].any()]
         return_delay = float(back[0]*DT_FRAME) if back else None
+    # O-8 return strength: steering toward the outer lane (+ = toward it) from the pass until
+    # back in the outer lane (or 2 s; curves bias it: the lane curvature needs steering too);
+    # return_shift_1s_m: lateral move toward the outer lane in the 1 s after the pass (lane
+    # relative, so curves do not bias it); early returns: inner -> outer changes before the pass
+    side = 1. if info['direction'] == 'ccw' else -1.      # yellow (inner lane) side, + = left
+    toward_outer = -side*np.asarray(actions)
+    return_steer = None
+    if passed_frame is not None:
+        end = passed_frame+int(np.argmax(~inner[passed_frame:])) if (~inner[passed_frame:]).any() else len(lanes)
+        segment = toward_outer[passed_frame:max(end, passed_frame+1)][:60]
+        if inner[passed_frame:end].any() and len(segment):
+            return_steer = (float(segment.mean()), float(segment.max()))
+    return_shift = None
+    if passed_frame is not None and inner[passed_frame:passed_frame+1].any() and passed_frame+30 < len(offsets):
+        return_shift = float(offsets[passed_frame]-offsets[passed_frame+30])
+    first_pass = passed_frame if passed_frame is not None else len(lanes)
+    early_returns = int(np.sum(inner[:first_pass-1] & ~inner[1:first_pass])) if obstacles else 0
+    realism = getattr(task, 'realism', None)
+    steer_response = (realism.gain, *realism.blend) if realism is not None and realism.enabled else None
     entries = np.flatnonzero(inner[1:] & ~inner[:-1])+1
     if inner[0]:
         entries = np.r_[0, entries]
@@ -130,6 +150,9 @@ def run_episode(task, policy, group, start):
                 hidden=bool(info['hidden']), passed=passed,
                 min_clearance=float(info['min_clearance']) if o else None,
                 swerve_gap_m=swerve_gap, return_delay_s=return_delay,
+                return_steer_mean=return_steer[0] if return_steer else None,
+                return_steer_max=return_steer[1] if return_steer else None,
+                early_returns=early_returns, return_shift_1s_m=return_shift, steer_response=steer_response,
                 inner_fraction=float(inner.mean()), inner_entries=int(len(entries)), inner_after_curve=after_curve,
                 outer_rms_cte_m=float(np.sqrt(np.mean(np.square(ctes)))) if ctes else None,
                 mean_abs_action_change=float(np.mean(np.abs(np.diff(actions)))) if len(actions) > 1 else 0.,

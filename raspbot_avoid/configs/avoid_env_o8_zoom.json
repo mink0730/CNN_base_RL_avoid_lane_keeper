@@ -1,0 +1,5 @@
+{
+  "extends": "avoid_env_o8_center.json",
+  "_comment": "O-8 camera zoom fine-tune from avoid_o8_center_2m 2.0M (model B): real-car frames (curve entry, crosswalk) fit the simulator best with the lens focal length x1.1-1.3 (best 1.2; the nominal 1.0 is the datasheet FOV, never calibrated). With --randomize the focal length is drawn log-uniformly in x1.0-1.35 per episode (rlenv/domain_rand.py focal_scale). Rewards unchanged from model B.",
+  "randomization": {"focal_scale": [1.0, 1.35]}
+}

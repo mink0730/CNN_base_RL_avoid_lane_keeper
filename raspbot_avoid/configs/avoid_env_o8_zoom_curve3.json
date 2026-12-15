@@ -1,0 +1,5 @@
+{
+  "extends": "avoid_env_o8_zoom_curve2.json",
+  "_comment": "Return teacher starts later: behind_m 0.05 -> 0.18 (car rear 18 cm past the obstacle's far face). With the teacher kept at weight 0.3 to the end (avoid_o8_zoomcurve2_assist_1m) the policy copied its immediate full-lock return (return distance 39 -> 4 cm) and clipped obstacles with the swinging rear (hits 0 -> 6 of 24 at zoom 1.2).",
+  "return_assist": {"behind_m": 0.18}
+}

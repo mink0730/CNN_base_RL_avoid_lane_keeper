@@ -1,0 +1,6 @@
+{
+  "extends": "avoid_env_o8_zoom_curve2.json",
+  "_comment": "Fine-tune of avoid_o8_zoomcurve2_assist_1m 1M (policy_avoid_o8_zc.bin): on the real car it stopped biting the yellow line in curves but ran onto the outer white line on the straights after curves. Adds the split reward's outer term -1.5 x clip((offset toward the outer line - 2 cm)/(5 cm - 2 cm), 0, 1) everywhere in the outer lane, and widens the lens zoom to x1.05-1.25 (the real value is only known to be ~1.1-1.3).",
+  "randomization": {"focal_scale": [1.05, 1.25]},
+  "avoid_reward": {"split": {"outer_penalty": 1.5, "outer_deadband_m": 0.02, "outer_full_m": 0.05}}
+}

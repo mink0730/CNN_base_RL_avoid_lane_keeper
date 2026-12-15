@@ -268,10 +268,38 @@ class SplitReward(LaneReward):
     w_avoid > w_lane*(1 - R_lane(inner)). After the pass R_avoid is 1 again: go back.
         inner   = inner_penalty while info['assist'] (inner lane after the pass / on a free road;
                   return_assist config), 0 by default.
+        center  = O-8 centering (avoid_o8_center): -center_penalty*clip((|cte| - center_deadband_m)
+                  / (center_full_m - center_deadband_m), 0, 1) in the outer lane while no obstacle
+                  is near (none ahead within center_clear_m, none passed by less than
+                  center_clear_m); 0 by default. The O-8 models cut curves by ~4.5 cm toward the
+                  yellow line; posangle alone tolerated it.
+        curve   = O-8 curve inner-side term (avoid_o8_zoom_curve): -curve_inner_penalty*clip((s -
+                  curve_inner_deadband_m)/(curve_inner_full_m - curve_inner_deadband_m), 0, 1) with s
+                  the car's offset toward the yellow line, only in curves (|curvature| >
+                  curve_min_curvature) and under the same outer-lane / no-obstacle gate as center;
+                  0 by default. With the real-car lens zoom (x1.2) the models cut curves by 5-6 cm.
+        outer   = O-8 outer-side term (avoid_o8_zc_outer): -outer_penalty*clip((-s - outer_deadband_m)
+                  /(outer_full_m - outer_deadband_m), 0, 1), s as for curve (so -s = offset toward the
+                  outer white line), on curves and straights, same gate as center; 0 by default. The
+                  curve-term model ran onto the outer white line after curves on the real car.
     """
     def __init__(self, lane_weight=1., avoid_weight=2., avoid_start_m=1., avoid_end_m=.3,
-                 lateral_margin_m=.03, collision_penalty=20., inner_penalty=0., **lane):
+                 lateral_margin_m=.03, collision_penalty=20., inner_penalty=0., center_penalty=0.,
+                 center_deadband_m=.02, center_full_m=.06, center_clear_m=1., curve_inner_penalty=0.,
+                 curve_inner_deadband_m=.01, curve_inner_full_m=.04, curve_min_curvature=.5,
+                 outer_penalty=0., outer_deadband_m=.02, outer_full_m=.05, **lane):
         super().__init__(**lane)
+        if not (outer_penalty >= 0 and 0 <= outer_deadband_m < outer_full_m):
+            raise ValueError('need outer_penalty >= 0 and 0 <= outer_deadband_m < outer_full_m')
+        self.outer_penalty, self.outer_deadband, self.outer_full = float(outer_penalty), float(outer_deadband_m), float(outer_full_m)
+        if not (curve_inner_penalty >= 0 and 0 <= curve_inner_deadband_m < curve_inner_full_m and curve_min_curvature >= 0):
+            raise ValueError('need curve_inner_penalty >= 0 and 0 <= curve_inner_deadband_m < curve_inner_full_m')
+        self.curve_penalty, self.curve_deadband = float(curve_inner_penalty), float(curve_inner_deadband_m)
+        self.curve_full, self.curve_min_k = float(curve_inner_full_m), float(curve_min_curvature)
+        if not (center_penalty >= 0 and 0 <= center_deadband_m < center_full_m and center_clear_m >= 0):
+            raise ValueError('need center_penalty >= 0 and 0 <= center_deadband_m < center_full_m')
+        self.center_penalty, self.center_deadband = float(center_penalty), float(center_deadband_m)
+        self.center_full, self.center_clear = float(center_full_m), float(center_clear_m)
         if not (lane_weight >= 0 and avoid_weight >= 0 and collision_penalty >= 0 and lateral_margin_m >= 0):
             raise ValueError('split reward weights and margins must be nonnegative')
         if not (math.isfinite(avoid_start_m) and 0 <= avoid_end_m < avoid_start_m):
@@ -312,5 +340,20 @@ class SplitReward(LaneReward):
         reason = info['end_reason']
         end = -self.collision_penalty if reason == 'collision' else (-self.penalty if reason in FAILURES else 0.)
         inner = -self.inner_penalty*float(info.get('assist', 0.))
-        self.terms = dict(orient=orient, speed_ratio=v, lane=lane, avoid=avoid, smooth=smooth, termination=end, inner=inner)
-        return self.w_lane*lane+self.w_avoid*avoid+smooth+end+inner
+        center = curve = outer = 0.
+        if (self.center_penalty or self.curve_penalty or self.outer_penalty) and info.get('lane') != 'inner' and all(
+                (o['behind'] > self.center_clear) if o['passed'] else (o['gap_ahead'] > self.center_clear)
+                for o in info.get('obstacles', [])):
+            x = (abs(info['cte'])-self.center_deadband)/(self.center_full-self.center_deadband)
+            center = -self.center_penalty*max(0., min(1., x))
+            if self.curve_penalty and abs(info.get('curvature', 0.)) > self.curve_min_k:
+                s = YELLOW_SIDE[info.get('direction', 'ccw')]*info['cte']
+                x = (s-self.curve_deadband)/(self.curve_full-self.curve_deadband)
+                curve = -self.curve_penalty*max(0., min(1., x))
+            if self.outer_penalty:
+                s = YELLOW_SIDE[info.get('direction', 'ccw')]*info['cte']
+                x = (-s-self.outer_deadband)/(self.outer_full-self.outer_deadband)
+                outer = -self.outer_penalty*max(0., min(1., x))
+        self.terms = dict(orient=orient, speed_ratio=v, lane=lane, avoid=avoid, smooth=smooth, termination=end,
+                          inner=inner, center=center, curve=curve, outer=outer)
+        return self.w_lane*lane+self.w_avoid*avoid+smooth+end+inner+center+curve+outer

@@ -1,0 +1,9 @@
+{
+  "extends": "avoid_env_o8_zoom_curve.json",
+  "_comment": "Curve term 1.0 -> 2.0 (avoid_o8_zoomcurve_1500k: the zoom-1.2 curve offset fell 5.6 -> 3.8 cm by 500k, then crept back to 5.1 cm by 1M). Run from its 500k checkpoint with the return teacher kept at weight >= 0.3 to the end (--assist-floor).",
+  "avoid_reward": {
+    "split": {
+      "curve_inner_penalty": 2.0
+    }
+  }
+}

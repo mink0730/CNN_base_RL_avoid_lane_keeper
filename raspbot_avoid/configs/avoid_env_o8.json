@@ -1,0 +1,10 @@
+{
+  "extends": "avoid_env_split_dir_assist.json",
+  "_comment": "O-8 real-car robustness (docs/OBSTACLE_AVOIDANCE.md O-8 retraining): HSV label image input (rlenv/hsv_segment.py), glare/blur/steering curve/sonar errors/off-road clutter (rlenv/realism.py, with --randomize), sonar range 0.6 m, recovery starts, wider left/right and camera yaw/roll randomization.",
+  "observation": {"hsv": true},
+  "sonar": {"range_m": 0.6},
+  "episode": {"recovery_start_probability": 0.15, "recovery_heading_rad": 0.7},
+  "avoid_reward": {"split": {"avoid_start_m": 0.7}},
+  "randomization": {"left_right": [0.85, 1.18], "yaw_deg": [-2.0, 2.0], "roll_deg": [-2.0, 2.0]},
+  "realism": {"enabled": true}
+}

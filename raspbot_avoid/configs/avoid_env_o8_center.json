@@ -1,0 +1,5 @@
+{
+  "extends": "avoid_env_o8_return.json",
+  "_comment": "O-8 curve-centering fine-tune from avoid_o8_return_3m 2.5M: that model cuts curves by ~4.5 cm (p95 7 cm) toward the yellow line (avoid_assist_6m ~0). Adds the split reward's center term: -0.4 x clip((|cte| - 2 cm)/(6 cm - 2 cm), 0, 1) in the outer lane with no obstacle within 1 m ahead or passed by less than 1 m.",
+  "avoid_reward": {"split": {"center_penalty": 0.4, "center_deadband_m": 0.02, "center_full_m": 0.06, "center_clear_m": 1.0}}
+}

@@ -54,6 +54,7 @@ class SonarThread:
         self.period = round(period_s/DT)
         self.history_size = int(history)
         self.range_m, self.age_scale, self.seen_scale = float(range_m), float(age_scale_s), float(seen_scale_s)
+        self.filter = None        # O-8: optional reading -> reading (rlenv/realism.py sonar errors)
         self.reset(0, np.random.default_rng(0))
 
     @classmethod
@@ -82,6 +83,8 @@ class SonarThread:
 
     def _measure(self, trigger):
         reading = self.sonar.measure()
+        if self.filter is not None:
+            reading = self.filter(reading)
         completion = trigger+self.duration_steps(reading)
         self.pending.append((completion, reading))
         self.log.append((trigger, completion, reading))

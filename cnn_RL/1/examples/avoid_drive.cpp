@@ -22,13 +22,30 @@
 //
 // Usage: avoid_drive ccw|cw [--policy policy_avoid.bin] [--unit 3] [--seconds 30]
 //                    [--dry-run] [--forward-bit 1] [--log avoid_log.csv] [--save-every 0]
-//                    [--sonar-log sonar_log.csv]
+//                    [--sonar-log sonar_log.csv] [--sonar-range 1.0]
+//   --sonar-range R (m, 0 < R <= 1): readings farther than R count as "no echo" (the policy was
+//   trained with 1 m). Nearer readings keep their values (still normalized by 1 m). Use it when
+//   people / furniture stand within 1 m of the track and trigger swerves.
+//   --steer-scale K: the wheels get clip(K * policy action, -1, 1) (sim-to-real steering gain;
+//   default 1). --fixed-action A: ignore the policy and drive with steering A after the start
+//   stop (open-loop turning test; use a short --seconds). The log column `action` is what the
+//   wheels got; `policy_action` (last column) is the policy's own output.
+//   --trim T: add T to the wheel steering after --steer-scale / --fixed-action, then clip to
+//   [-1, 1] (straight-line trim; T < 0 steers right, for a car that drifts left). One PWM step
+//   per wheel is 1/30 = 0.0333, so use multiples like -0.034, -0.067, -0.1.
+//   --steer-max M (0 < M <= 1): limit the wheel steering to [-M, M] after --trim (caps how hard
+//   the car turns; the policy's own output is still logged in policy_action).
+//   --steer-map: convert the policy steering with kSteerMap (below) before --steer-scale.
+//   --o8: for O-8 policies (raspbot_avoid configs/avoid_env_o8.json): HSV label frames
+//   (rl_common/hsv_segment.hpp), sonar observation scale 0.6 m and readings beyond 0.6 m ignored.
+//   Same as --hsv plus 0.6 m; a later --sonar-range overrides the cut-off.
 //   ccw/cw: driving direction around the track, seen from above (ccw: the inner lane and the
 //   yellow center line are on the car's left). The car drives the OUTER lane.
 #include <camera/camera_api.h>
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
 
+#include <algorithm>
 #include <atomic>
 #include <cerrno>
 #include <chrono>
@@ -55,6 +72,7 @@
 
 #include "qnx_gpio.hpp"
 #include "camera_nv12.hpp"
+#include "hsv_segment.hpp"
 #include "policy_fusion.hpp"
 #include "preprocess.hpp"
 #include "sonar_features.hpp"
@@ -87,6 +105,25 @@ constexpr double kMinRangeCm = 2.0;
 constexpr double kMotorPeriodS = 1.0/50;          // timing.motor_update_hz
 constexpr double kStartStopS = 1.0;               // wheels stopped before the first action
 constexpr double kFrameWatchdogS = 0.25;          // stop if no frame for this long while driving
+
+// --steer-map: policy steering -> wheel steering so the real car turns like the simulator the
+// policy was trained in. From open-loop tests (2 s at steering a, then stop; 2026-12-14):
+//   heading change    a = 0.3    0.5    0.7    1.0
+//   simulator             8.7    47     94.6   167.8 deg
+//   real car (left)      13.1    37.9   70.4   107.5 deg (after removing a +4.1 deg drift at a = 0)
+// The simulator barely turns below |a| = 0.25 and turns harder than the car at large |a|; the
+// car turns more at small |a|. Entry i is for |policy a| = 0.05 i; symmetric (right turns were
+// not measured, assumed mirror images); linear in between.
+constexpr float kSteerMap[21] = {0.000f, 0.001f, 0.003f, 0.005f, 0.007f, 0.036f, 0.199f, 0.332f, 0.407f, 0.485f,
+                                 0.556f, 0.625f, 0.698f, 0.799f, 0.896f, 1.000f, 1.000f, 1.000f, 1.000f, 1.000f,
+                                 1.000f};
+
+float steer_map(float a) {
+    const float x = std::fmin(std::fabs(a), 1.f)*20.f;
+    const int i = std::min(static_cast<int>(x), 19);
+    const float w = kSteerMap[i] + (kSteerMap[i + 1] - kSteerMap[i])*(x - static_cast<float>(i));
+    return a < 0.f ? -w : w;
+}
 
 volatile std::sig_atomic_t interrupted = 0;
 void interrupt(int) { interrupted = 1; }
@@ -191,7 +228,7 @@ struct Shared {
     std::atomic<bool> stopping{false};
 
     double start_s = 0.;                // program start (log times are relative to it)
-    std::atomic<unsigned> sonar_readings{0}, sonar_timeouts{0}, sonar_short{0};
+    std::atomic<unsigned> sonar_readings{0}, sonar_timeouts{0}, sonar_short{0}, sonar_beyond{0};
 };
 
 void fail(Shared& shared, const char* what) {
@@ -247,7 +284,7 @@ void drain_edges(int channel) {                   // drop edges left over from a
 
 // sonar_log (optional): one line per measurement: t_s (completion, from program start),
 // raw_cm (before the 2 cm check; empty on timeout), status ok / timeout / short.
-void sonar_loop(Shared& shared, qnx_gpio::Client& gpio, int channel, FILE* sonar_log) {
+void sonar_loop(Shared& shared, qnx_gpio::Client& gpio, int channel, FILE* sonar_log, double range_cm) {
     double next = now_s();
     while (!shared.stopping) {
         sleep_until(next);
@@ -265,14 +302,17 @@ void sonar_loop(Shared& shared, qnx_gpio::Client& gpio, int channel, FILE* sonar
         }
         const bool timeout = std::isnan(raw_cm);
         const bool too_short = !timeout && raw_cm < kMinRangeCm;
-        const double distance_cm = too_short ? NAN : raw_cm;   // NaN = no reading, as SonarEncoder expects
+        const bool beyond = !timeout && !too_short && raw_cm > range_cm;
+        const double distance_cm = (too_short || beyond) ? NAN : raw_cm;   // NaN = no reading, as SonarEncoder expects
         const double completion = timeout ? now_s() : falling;
         ++shared.sonar_readings;
         if (timeout) ++shared.sonar_timeouts;
         if (too_short) ++shared.sonar_short;
+        if (beyond) ++shared.sonar_beyond;
         if (sonar_log) {
             if (timeout) std::fprintf(sonar_log, "%.6f,,timeout\n", completion - shared.start_s);
-            else std::fprintf(sonar_log, "%.6f,%.2f,%s\n", completion - shared.start_s, raw_cm, too_short ? "short" : "ok");
+            else std::fprintf(sonar_log, "%.6f,%.2f,%s\n", completion - shared.start_s, raw_cm,
+                              too_short ? "short" : (beyond ? "beyond" : "ok"));
         }
         {
             std::lock_guard<std::mutex> lock(shared.sonar_mutex);
@@ -318,11 +358,21 @@ struct Options {
     std::uint8_t forward_bit = 1;
     std::string log = "avoid_log.csv";
     std::string sonar_log;              // empty: no per-measurement sonar log
+    double sonar_range_m = 1.0;         // readings beyond this count as no echo; 0 = sonar off
+    double steer_scale = 1.0;           // wheels get clip(steer_scale * policy action)
+    double trim = 0.0;                  // --trim: added to the wheel steering (straight-line trim)
+    double steer_max = 1.0;             // --steer-max: |wheel steering| limit
+    bool hsv = false;                   // --hsv: HSV label frames (O-8 policies)
+    double encoder_range_m = 1.0;       // sonar observation scale the policy was trained with
+    bool fixed = false;                 // --fixed-action: open-loop steering test
+    bool steer_map = false;             // --steer-map: simulator-equivalent wheel steering
+    float fixed_action = 0.f;
     long save_every = 0;
 };
 
 void control_loop(Shared& shared, rl::PolicyFusion& policy, const Options& opt, double start_s) {
     rl::Nv12PolicyFrame adapter;
+    rl::HsvSegmenter hsv;
     rl::FrameStack stack;
     std::vector<std::uint8_t> small(rl::kFrameBytes), obs(rl::PolicyFusion::kInputBytes);
     const rl::SteeringPwm pwm;
@@ -330,7 +380,7 @@ void control_loop(Shared& shared, rl::PolicyFusion& policy, const Options& opt, 
     std::uint64_t seen = 0, frame_index = 0;
     FILE* log = std::fopen(opt.log.c_str(), "w");
     if (!log) { fail(shared, "cannot open log file"); return; }
-    std::fprintf(log, "frame,capture_s,infer_ms,d0,d1,d2,v0,v1,v2,age,seen,direction,action,pwm_left,pwm_right\n");
+    std::fprintf(log, "frame,capture_s,infer_ms,d0,d1,d2,v0,v1,v2,age,seen,direction,action,pwm_left,pwm_right,policy_action\n");
     while (!interrupted && !shared.stopping && !shared.failed) {
         {
             std::unique_lock<std::mutex> lock(shared.frame_mutex);
@@ -350,6 +400,7 @@ void control_loop(Shared& shared, rl::PolicyFusion& policy, const Options& opt, 
             fail(shared, "camera frame is not 2304x1296 NV12");
             break;
         }
+        if (opt.hsv) hsv.apply(small.data());       // O-8: 4-color label frame, as in training
         if (!shared.driving) {
             if (frame.capture_s - start_s < kStartStopS) continue;   // wheels still stopped
             stack.reset(small.data());                               // first frame of the run
@@ -364,7 +415,11 @@ void control_loop(Shared& shared, rl::PolicyFusion& policy, const Options& opt, 
             std::memcpy(sonar, values.data(), sizeof(float)*values.size());
         }
         sonar[rl::SonarEncoder::kValues] = opt.direction;
-        const float a = policy.act(obs.data(), sonar);
+        const float policy_a = policy.act(obs.data(), sonar);
+        const float mapped = opt.steer_map ? steer_map(policy_a) : policy_a;
+        const float raw = opt.fixed ? opt.fixed_action : static_cast<float>(opt.steer_scale)*mapped;
+        const float lim = static_cast<float>(opt.steer_max);
+        const float a = std::fmax(-lim, std::fmin(lim, raw + static_cast<float>(opt.trim)));
         shared.action = a;
         shared.last_frame_s = frame.capture_s;
         shared.driving = true;
@@ -372,7 +427,7 @@ void control_loop(Shared& shared, rl::PolicyFusion& policy, const Options& opt, 
         const auto lr = pwm(a);
         std::fprintf(log, "%llu,%.6f,%.2f", static_cast<unsigned long long>(frame_index), frame.capture_s - start_s, infer_ms);
         for (int i = 0; i <= rl::SonarEncoder::kValues; ++i) std::fprintf(log, ",%.4f", sonar[i]);
-        std::fprintf(log, ",%.4f,%d,%d\n", a, lr[0], lr[1]);
+        std::fprintf(log, ",%.4f,%d,%d,%.4f\n", a, lr[0], lr[1], policy_a);
         if (opt.save_every > 0 && frame_index % static_cast<std::uint64_t>(opt.save_every) == 0) {
             cv::Mat rgb(rl::kOutputSize, rl::kOutputSize, CV_8UC3, small.data()), bgr;
             cv::cvtColor(rgb, bgr, cv::COLOR_RGB2BGR);
@@ -397,6 +452,17 @@ bool parse(int argc, char** argv, Options* opt) {
         else if (a == "--policy" && has) opt->policy = argv[++i];
         else if (a == "--log" && has) opt->log = argv[++i];
         else if (a == "--sonar-log" && has) opt->sonar_log = argv[++i];
+        else if (a == "--sonar-range" && has) opt->sonar_range_m = std::strtod(argv[++i], nullptr);
+        else if (a == "--steer-scale" && has) opt->steer_scale = std::strtod(argv[++i], nullptr);
+        else if (a == "--steer-map") opt->steer_map = true;
+        else if (a == "--trim" && has) opt->trim = std::strtod(argv[++i], nullptr);
+        else if (a == "--steer-max" && has) opt->steer_max = std::strtod(argv[++i], nullptr);
+        else if (a == "--hsv") opt->hsv = true;
+        else if (a == "--o8") { opt->hsv = true; opt->encoder_range_m = 0.6; opt->sonar_range_m = 0.6; }
+        else if (a == "--fixed-action" && has) {
+            opt->fixed = true;
+            opt->fixed_action = static_cast<float>(std::strtod(argv[++i], nullptr));
+        }
         else if (a == "--unit" && has) opt->unit = std::strtol(argv[++i], nullptr, 10);
         else if (a == "--seconds" && has) opt->seconds = std::strtod(argv[++i], nullptr);
         else if (a == "--save-every" && has) opt->save_every = std::strtol(argv[++i], nullptr, 10);
@@ -406,7 +472,9 @@ bool parse(int argc, char** argv, Options* opt) {
             opt->forward_bit = static_cast<std::uint8_t>(b);
         } else return false;
     }
-    return opt->unit > CAMERA_UNIT_NONE && opt->unit < CAMERA_UNIT_NUM_UNITS && opt->seconds > 0;
+    return opt->unit > CAMERA_UNIT_NONE && opt->unit < CAMERA_UNIT_NUM_UNITS && opt->seconds > 0 &&
+           opt->sonar_range_m >= 0 && opt->sonar_range_m <= 1.0 && opt->encoder_range_m > 0 && opt->encoder_range_m <= 1.0 && opt->steer_scale > 0 && opt->steer_scale <= 3.0 && std::fabs(opt->trim) <= 0.3 && opt->steer_max > 0 && opt->steer_max <= 1.0 &&
+           opt->fixed_action >= -1.f && opt->fixed_action <= 1.f;
 }
 
 }  // namespace
@@ -415,7 +483,9 @@ int main(int argc, char** argv) {
     Options opt;
     if (!parse(argc, argv, &opt)) {
         std::fprintf(stderr, "Usage: %s ccw|cw [--policy policy_avoid.bin] [--unit 3] [--seconds 30] [--dry-run]\n"
-                             "       [--forward-bit 1] [--log avoid_log.csv] [--save-every N] [--sonar-log sonar_log.csv]\n", argv[0]);
+                             "       [--forward-bit 1] [--log avoid_log.csv] [--save-every N] [--sonar-log sonar_log.csv]\n"
+                             "       [--sonar-range 1.0] [--steer-scale 1.0] [--trim 0] [--steer-max 1]\n"
+                             "       [--steer-map] [--fixed-action A] [--hsv] [--o8]\n", argv[0]);
         return 1;
     }
     std::signal(SIGINT, interrupt);
@@ -487,13 +557,24 @@ int main(int argc, char** argv) {
     }
 
     Shared shared;
+    shared.encoder = rl::SonarEncoder(opt.encoder_range_m);
     const double start_s = now_s();
     shared.start_s = start_s;
-    std::printf("avoid_drive: %s, policy %s, %s, %.0f s after a %.0f s stop. Ctrl+C stops.\n",
+    std::printf("avoid_drive: %s, policy %s, %s, %.0f s after a %.0f s stop, sonar range %.2f m. Ctrl+C stops.\n",
                 argv[1], opt.policy.c_str(), opt.dry_run ? "DRY RUN (no motor commands)" : "MOTORS ON",
-                opt.seconds, kStartStopS);
+                opt.seconds, kStartStopS, opt.sonar_range_m);
+    if (opt.hsv || opt.encoder_range_m != 1.0)
+        std::printf("O-8 input: %s, sonar observation scale %.2f m\n", opt.hsv ? "HSV label frames" : "camera colors",
+                    opt.encoder_range_m);
+    if (opt.fixed) std::printf("FIXED ACTION %.2f (policy ignored)\n", opt.fixed_action);
+    else {
+        if (opt.steer_map) std::printf("steer map ON (policy steering -> simulator-equivalent wheel steering)\n");
+        if (opt.steer_scale != 1.0) std::printf("steer scale %.2f\n", opt.steer_scale);
+    }
+    if (opt.trim != 0.0) std::printf("steer trim %+.3f\n", opt.trim);
+    if (opt.steer_max != 1.0) std::printf("steer limit +-%.2f\n", opt.steer_max);
     std::fflush(stdout);
-    std::thread sonar(sonar_loop, std::ref(shared), std::ref(gpio), channel, sonar_log);
+    std::thread sonar(sonar_loop, std::ref(shared), std::ref(gpio), channel, sonar_log, opt.sonar_range_m*100.);
     std::thread motor(motor_loop, std::ref(shared), std::ref(motors));
     std::thread control(control_loop, std::ref(shared), std::ref(policy), std::cref(opt), start_s);
     set_priority(sonar, kSonarPriority, "sonar");   // edge timestamps need the lowest latency
@@ -514,8 +595,9 @@ int main(int argc, char** argv) {
     ConnectDetach(connection);
     ChannelDestroy(channel);
     if (sonar_log) std::fclose(sonar_log);
-    std::printf("sonar: %u readings, %u timeouts, %u dropped below %.0f cm\n", shared.sonar_readings.load(),
-                shared.sonar_timeouts.load(), shared.sonar_short.load(), kMinRangeCm);
+    std::printf("sonar: %u readings, %u timeouts, %u dropped below %.0f cm, %u beyond %.0f cm\n",
+                shared.sonar_readings.load(), shared.sonar_timeouts.load(), shared.sonar_short.load(), kMinRangeCm,
+                shared.sonar_beyond.load(), opt.sonar_range_m*100.);
     std::printf("stopped (%s). log: %s\n", shared.failed ? "error" : (interrupted ? "Ctrl+C" : "time limit"),
                 opt.log.c_str());
     return shared.failed ? 1 : 0;
