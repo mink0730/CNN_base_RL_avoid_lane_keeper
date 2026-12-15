@@ -124,6 +124,28 @@ O-8 모델은 HSV 라벨 입력과 0.6 m 초음파로 학습했습니다. 반드
 ```
 모델 파일은 저장소에 없습니다. 학습과 실차 결과는 `raspbot_avoid/docs/OBSTACLE_AVOIDANCE.md`의 O-8 절에 있습니다.
 
+## 초음파를 별도 프로세스로 (`sonar_server`, QNX 메시지 패싱)
+`sonar_server`가 HC-SR04를 60 ms마다 재고, `avoid_drive --sonar-ipc`는 GPIO를 직접 쓰지 않고 서버에서 값을 받아 씁니다. 측정 방식(핀, 주기, 우선순위 22/23)은 기존 `avoid_drive` 안의 초음파 스레드와 같습니다. `--sonar-ipc`를 빼면 예전처럼 직접 잽니다.
+
+```
+sonar_server                                  avoid_drive --sonar-ipc
+  측정 스레드: 60 ms마다 측정 → 링버퍼           초음파 스레드: MsgSend(마지막 순번)
+  메인 스레드: name_attach("raspbot_sonar")  ←→   ← 새 측정값들 (새 값이 없으면 다음 측정까지 응답 보류)
+                MsgReceive / MsgReply             → 2 cm·거리 기준 확인 → SonarEncoder
+```
+- 프로토콜: `1/include/sonar_ipc.hpp` (요청 = 마지막으로 받은 순번, 응답 = 그 뒤 측정값 최대 8개)
+- 시각은 CLOCK_MONOTONIC이라 두 프로세스가 같은 시계를 씁니다.
+- 서버가 멈추면 `avoid_drive`는 "sonar_server connection lost"로 차를 세웁니다.
+
+```bash
+make sonar_server avoid_drive                    # 또는 make all (sonar_server 포함)
+./sonar_server --print                           # 값만 확인 (Ctrl+C로 종료)
+./sonar_server &                                 # 주행할 때는 백그라운드로
+./avoid_drive ccw --unit 4 --o8 --sonar-range 0.5 --sonar-ipc --policy policy_avoid_o8_zc.bin --seconds 40
+kill %1                                          # 끝나면 서버 종료
+```
+PC에서는 문법 확인과 서버 응답 로직 시험만 했습니다. QNX 빌드와 실차 동작은 아직 확인하지 않았습니다.
+
 ## 모델을 다시 내보낼 때
 
 ```bash

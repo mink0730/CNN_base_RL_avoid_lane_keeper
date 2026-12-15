@@ -6,6 +6,7 @@
 //       rl::SonarEncoder::encode(capture time) (8 values) + direction (+1 ccw / -1 cw)
 //       rl::PolicyFusion::act -> steering a in [-1, 1] -> latest action
 //   sonar thread: one HC-SR04 measurement every 60 ms (absolute timer) -> SonarEncoder::push
+//                 (--sonar-ipc: MsgSend to sonar_server, which measures, -> SonarEncoder::push)
 //   motor thread: 50 Hz, writes the PWM of the latest action ([0x01, dir, L, dir, R])
 //
 // Matches the simulator the policy was trained in (raspbot_avoid/rlenv: control_timing.py,
@@ -39,6 +40,9 @@
 //   --o8: for O-8 policies (raspbot_avoid configs/avoid_env_o8.json): HSV label frames
 //   (rl_common/hsv_segment.hpp), sonar observation scale 0.6 m and readings beyond 0.6 m ignored.
 //   Same as --hsv plus 0.6 m; a later --sonar-range overrides the cut-off.
+//   --sonar-ipc: take the sonar readings from the sonar_server process (QNX message passing,
+//   include/sonar_ipc.hpp) instead of measuring here. Start ./sonar_server first; if it stops,
+//   the car stops. Range / 2 cm checks, --sonar-log and the counters work the same.
 //   ccw/cw: driving direction around the track, seen from above (ccw: the inner lane and the
 //   yellow center line are on the car's left). The car drives the OUTER lane.
 #include <camera/camera_api.h>
@@ -76,6 +80,9 @@
 #include "policy_fusion.hpp"
 #include "preprocess.hpp"
 #include "sonar_features.hpp"
+#include "sonar_ipc.hpp"
+#include <optional>
+#include <sys/dispatch.h>
 
 namespace {
 
@@ -229,6 +236,7 @@ struct Shared {
 
     double start_s = 0.;                // program start (log times are relative to it)
     std::atomic<unsigned> sonar_readings{0}, sonar_timeouts{0}, sonar_short{0}, sonar_beyond{0};
+    std::atomic<unsigned> sonar_ipc_missed{0};   // --sonar-ipc: replies that skipped readings
 };
 
 void fail(Shared& shared, const char* what) {
@@ -282,8 +290,49 @@ void drain_edges(int channel) {                   // drop edges left over from a
     }
 }
 
+// One finished measurement (raw_cm NaN = timeout) -> counters, sonar_log, SonarEncoder.
 // sonar_log (optional): one line per measurement: t_s (completion, from program start),
-// raw_cm (before the 2 cm check; empty on timeout), status ok / timeout / short.
+// raw_cm (before the 2 cm check; empty on timeout), status ok / timeout / short / beyond.
+void record_reading(Shared& shared, FILE* sonar_log, double range_cm, double completion, double raw_cm) {
+    const bool timeout = std::isnan(raw_cm);
+    const bool too_short = !timeout && raw_cm < kMinRangeCm;
+    const bool beyond = !timeout && !too_short && raw_cm > range_cm;
+    const double distance_cm = (too_short || beyond) ? NAN : raw_cm;   // NaN = no reading, as SonarEncoder expects
+    ++shared.sonar_readings;
+    if (timeout) ++shared.sonar_timeouts;
+    if (too_short) ++shared.sonar_short;
+    if (beyond) ++shared.sonar_beyond;
+    if (sonar_log) {
+        if (timeout) std::fprintf(sonar_log, "%.6f,,timeout\n", completion - shared.start_s);
+        else std::fprintf(sonar_log, "%.6f,%.2f,%s\n", completion - shared.start_s, raw_cm,
+                          too_short ? "short" : (beyond ? "beyond" : "ok"));
+    }
+    std::lock_guard<std::mutex> lock(shared.sonar_mutex);
+    shared.encoder.push(completion, distance_cm);
+}
+
+// --sonar-ipc: readings from sonar_server (include/sonar_ipc.hpp) instead of the GPIO. Each
+// MsgSend returns the readings newer than the last one received; the server holds the reply until
+// the next measurement, so this loop wakes once per reading. If the server stops, the car stops.
+void sonar_ipc_loop(Shared& shared, int coid, FILE* sonar_log, double range_cm) {
+    std::uint32_t last_seq = 0;
+    while (!shared.stopping) {
+        const sonar_ipc::Request request{sonar_ipc::kGetReadings, 0, last_seq};
+        sonar_ipc::Reply reply{};
+        if (MsgSend(coid, &request, sizeof(request), &reply, sizeof(reply)) == -1) {
+            if (errno == EINTR) continue;
+            fail(shared, "sonar_server connection lost");
+            return;
+        }
+        if (last_seq != 0 && reply.last_seq - last_seq > reply.count) ++shared.sonar_ipc_missed;
+        for (std::uint32_t i = 0; i < reply.count && i < sonar_ipc::kMaxReadings; ++i) {
+            record_reading(shared, sonar_log, range_cm, reply.readings[i].completion_s, reply.readings[i].raw_cm);
+        }
+        last_seq = reply.last_seq;
+    }
+}
+
+// Own HC-SR04 measurement (default; the same loop runs in sonar_server for --sonar-ipc).
 void sonar_loop(Shared& shared, qnx_gpio::Client& gpio, int channel, FILE* sonar_log, double range_cm) {
     double next = now_s();
     while (!shared.stopping) {
@@ -300,24 +349,8 @@ void sonar_loop(Shared& shared, qnx_gpio::Client& gpio, int channel, FILE* sonar
         if (receive_edge(channel, &rising) && receive_edge(channel, &falling) && falling > rising) {
             raw_cm = (falling - rising)*1e6*kSpeedOfSoundCmPerUs/2.0;
         }
-        const bool timeout = std::isnan(raw_cm);
-        const bool too_short = !timeout && raw_cm < kMinRangeCm;
-        const bool beyond = !timeout && !too_short && raw_cm > range_cm;
-        const double distance_cm = (too_short || beyond) ? NAN : raw_cm;   // NaN = no reading, as SonarEncoder expects
-        const double completion = timeout ? now_s() : falling;
-        ++shared.sonar_readings;
-        if (timeout) ++shared.sonar_timeouts;
-        if (too_short) ++shared.sonar_short;
-        if (beyond) ++shared.sonar_beyond;
-        if (sonar_log) {
-            if (timeout) std::fprintf(sonar_log, "%.6f,,timeout\n", completion - shared.start_s);
-            else std::fprintf(sonar_log, "%.6f,%.2f,%s\n", completion - shared.start_s, raw_cm,
-                              too_short ? "short" : (beyond ? "beyond" : "ok"));
-        }
-        {
-            std::lock_guard<std::mutex> lock(shared.sonar_mutex);
-            shared.encoder.push(completion, distance_cm);
-        }
+        const double completion = std::isnan(raw_cm) ? now_s() : falling;
+        record_reading(shared, sonar_log, range_cm, completion, raw_cm);
         next = std::fmax(next + kSonarPeriodS, completion);   // overrun: start right after
     }
 }
@@ -358,6 +391,7 @@ struct Options {
     std::uint8_t forward_bit = 1;
     std::string log = "avoid_log.csv";
     std::string sonar_log;              // empty: no per-measurement sonar log
+    bool sonar_ipc = false;             // --sonar-ipc: readings from sonar_server
     double sonar_range_m = 1.0;         // readings beyond this count as no echo; 0 = sonar off
     double steer_scale = 1.0;           // wheels get clip(steer_scale * policy action)
     double trim = 0.0;                  // --trim: added to the wheel steering (straight-line trim)
@@ -452,6 +486,7 @@ bool parse(int argc, char** argv, Options* opt) {
         else if (a == "--policy" && has) opt->policy = argv[++i];
         else if (a == "--log" && has) opt->log = argv[++i];
         else if (a == "--sonar-log" && has) opt->sonar_log = argv[++i];
+        else if (a == "--sonar-ipc") opt->sonar_ipc = true;
         else if (a == "--sonar-range" && has) opt->sonar_range_m = std::strtod(argv[++i], nullptr);
         else if (a == "--steer-scale" && has) opt->steer_scale = std::strtod(argv[++i], nullptr);
         else if (a == "--steer-map") opt->steer_map = true;
@@ -485,7 +520,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "Usage: %s ccw|cw [--policy policy_avoid.bin] [--unit 3] [--seconds 30] [--dry-run]\n"
                              "       [--forward-bit 1] [--log avoid_log.csv] [--save-every N] [--sonar-log sonar_log.csv]\n"
                              "       [--sonar-range 1.0] [--steer-scale 1.0] [--trim 0] [--steer-max 1]\n"
-                             "       [--steer-map] [--fixed-action A] [--hsv] [--o8]\n", argv[0]);
+                             "       [--steer-map] [--fixed-action A] [--hsv] [--o8] [--sonar-ipc]\n", argv[0]);
         return 1;
     }
     std::signal(SIGINT, interrupt);
@@ -507,20 +542,31 @@ int main(int argc, char** argv) {
     Motors motors(opt.dry_run, opt.forward_bit);
     if (!motors.open_device()) return 1;           // also sends the initial stop
 
-    // Ultrasonic GPIO (as examples/ultrasonic_min.cpp).
-    const int channel = ChannelCreate(_NTO_CHF_PRIVATE);
-    if (channel == -1) { std::perror("ChannelCreate"); return 1; }
-    const int connection = ConnectAttach(0, 0, channel, _NTO_SIDE_CHANNEL, 0);
-    if (connection == -1) { std::perror("ConnectAttach"); ChannelDestroy(channel); return 1; }
-    qnx_gpio::Client gpio;
-    if (!gpio.is_open() || !gpio.setup(kTrigger, qnx_gpio::Direction::output) ||
-        !gpio.write(kTrigger, qnx_gpio::Level::low) ||
-        !gpio.setup_with_pull(kEcho, qnx_gpio::Direction::input, qnx_gpio::Pull::off) ||
-        !gpio.add_edge_event(kEcho, connection, qnx_gpio::Edge::both, kEchoEvent, kEchoPulsePriority)) {
-        std::perror("initialize ultrasonic GPIO");
-        ConnectDetach(connection);
-        ChannelDestroy(channel);
-        return 1;
+    // Sonar: own HC-SR04 measurement (default) or readings from sonar_server (--sonar-ipc).
+    int channel = -1, connection = -1, coid = -1;
+    std::optional<qnx_gpio::Client> gpio;
+    auto close_sonar = [&] {
+        if (coid != -1) name_close(coid);
+        if (connection != -1) ConnectDetach(connection);
+        if (channel != -1) ChannelDestroy(channel);
+    };
+    if (opt.sonar_ipc) {
+        coid = name_open(sonar_ipc::kName, 0);
+        if (coid == -1) { std::perror("name_open raspbot_sonar (start sonar_server first)"); return 1; }
+    } else {                                        // ultrasonic GPIO (as examples/ultrasonic_min.cpp)
+        channel = ChannelCreate(_NTO_CHF_PRIVATE);
+        if (channel == -1) { std::perror("ChannelCreate"); return 1; }
+        connection = ConnectAttach(0, 0, channel, _NTO_SIDE_CHANNEL, 0);
+        if (connection == -1) { std::perror("ConnectAttach"); close_sonar(); return 1; }
+        gpio.emplace();
+        if (!gpio->is_open() || !gpio->setup(kTrigger, qnx_gpio::Direction::output) ||
+            !gpio->write(kTrigger, qnx_gpio::Level::low) ||
+            !gpio->setup_with_pull(kEcho, qnx_gpio::Direction::input, qnx_gpio::Pull::off) ||
+            !gpio->add_edge_event(kEcho, connection, qnx_gpio::Edge::both, kEchoEvent, kEchoPulsePriority)) {
+            std::perror("initialize ultrasonic GPIO");
+            close_sonar();
+            return 1;
+        }
     }
 
     // Camera (as examples/lane_preview.cpp); the adapter needs the 2304x1296 viewfinder.
@@ -528,8 +574,7 @@ int main(int argc, char** argv) {
     if (camera_open(static_cast<camera_unit_t>(opt.unit), CAMERA_MODE_RO, &handle) != CAMERA_EOK ||
         handle == CAMERA_HANDLE_INVALID) {
         std::fprintf(stderr, "camera_open(unit %ld) failed\n", opt.unit);
-        ConnectDetach(connection);
-        ChannelDestroy(channel);
+        close_sonar();
         return 1;
     }
     int width = 0, height = 0;
@@ -538,8 +583,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "viewfinder is %dx%d; the policy adapter needs %dx%d\n", width, height,
                      rl::Nv12PolicyFrame::kWidth, rl::Nv12PolicyFrame::kHeight);
         camera_close(handle);
-        ConnectDetach(connection);
-        ChannelDestroy(channel);
+        close_sonar();
         return 1;
     }
 
@@ -549,8 +593,7 @@ int main(int argc, char** argv) {
         if (!sonar_log) {
             std::fprintf(stderr, "cannot open %s\n", opt.sonar_log.c_str());
             camera_close(handle);
-            ConnectDetach(connection);
-            ChannelDestroy(channel);
+            close_sonar();
             return 1;
         }
         std::fprintf(sonar_log, "t_s,raw_cm,status\n");
@@ -574,10 +617,12 @@ int main(int argc, char** argv) {
     if (opt.trim != 0.0) std::printf("steer trim %+.3f\n", opt.trim);
     if (opt.steer_max != 1.0) std::printf("steer limit +-%.2f\n", opt.steer_max);
     std::fflush(stdout);
-    std::thread sonar(sonar_loop, std::ref(shared), std::ref(gpio), channel, sonar_log, opt.sonar_range_m*100.);
+    std::thread sonar = opt.sonar_ipc
+        ? std::thread(sonar_ipc_loop, std::ref(shared), coid, sonar_log, opt.sonar_range_m*100.)
+        : std::thread(sonar_loop, std::ref(shared), std::ref(*gpio), channel, sonar_log, opt.sonar_range_m*100.);
     std::thread motor(motor_loop, std::ref(shared), std::ref(motors));
     std::thread control(control_loop, std::ref(shared), std::ref(policy), std::cref(opt), start_s);
-    set_priority(sonar, kSonarPriority, "sonar");   // edge timestamps need the lowest latency
+    set_priority(sonar, kSonarPriority, "sonar");   // edge timestamps need the lowest latency (GPIO mode)
     set_priority(motor, kMotorPriority, "motor");
     set_priority(control, kControlPriority, "control");   // below the GPIO server (see constants)
 
@@ -592,12 +637,12 @@ int main(int argc, char** argv) {
     (void)motors.stop();
     if (camera_ok) (void)camera_stop_viewfinder(handle);
     (void)camera_close(handle);
-    ConnectDetach(connection);
-    ChannelDestroy(channel);
+    close_sonar();
     if (sonar_log) std::fclose(sonar_log);
     std::printf("sonar: %u readings, %u timeouts, %u dropped below %.0f cm, %u beyond %.0f cm\n",
                 shared.sonar_readings.load(), shared.sonar_timeouts.load(), shared.sonar_short.load(), kMinRangeCm,
                 shared.sonar_beyond.load(), opt.sonar_range_m*100.);
+    if (opt.sonar_ipc) std::printf("sonar from sonar_server (%u replies skipped readings)\n", shared.sonar_ipc_missed.load());
     std::printf("stopped (%s). log: %s\n", shared.failed ? "error" : (interrupted ? "Ctrl+C" : "time limit"),
                 opt.log.c_str());
     return shared.failed ? 1 : 0;
