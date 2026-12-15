@@ -243,7 +243,7 @@ int main(int argc, char** argv) {
             MsgReply(rcvid, EOK, nullptr, 0);
             continue;
         }
-        if (msg.type == sonar_ipc::kGetReadings && info.srcmsglen >= sizeof(sonar_ipc::Request)) {
+        if (msg.type == sonar_ipc::kGetReadings && info.srcmsglen >= static_cast<decltype(info.srcmsglen)>(sizeof(sonar_ipc::Request))) {
             readings.request(rcvid, msg.request.after_seq);
             continue;
         }
