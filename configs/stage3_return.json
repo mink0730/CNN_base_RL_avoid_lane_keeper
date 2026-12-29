@@ -1,0 +1,6 @@
+{
+  "extends": "avoid.json",
+  "reward": {
+    "rear_penalty": 2.5
+  }
+}

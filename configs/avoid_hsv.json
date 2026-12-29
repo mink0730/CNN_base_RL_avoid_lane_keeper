@@ -1,0 +1,28 @@
+{
+  "extends": "avoid.json",
+  "observation": {
+    "hsv": true
+  },
+  "reward": {
+    "rear_penalty": 0.0
+  },
+  "return_assist": {
+    "behind_m": 0.05
+  },
+  "randomization": {
+    "floor": [0.9, 1.1],
+    "focal_scale": [1.15, 1.25]
+  },
+  "realism": {
+    "steer_blend": [0.2, 1.2],
+    "band_count": [1, 2],
+    "band_intensity": [25.0, 140.0],
+    "band_length_px": [15.0, 80.0],
+    "band_probability": 0.4,
+    "band_width_px": [2.0, 10.0],
+    "tint": [0.9, 1.0],
+    "tube_count_probabilities": [0.25, 0.35, 0.25, 0.15],
+    "tube_intensity": [30.0, 160.0],
+    "tube_sigma_px": [1.5, 6.0]
+  }
+}
